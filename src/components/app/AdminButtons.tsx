@@ -1,8 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { resolveIssue, reviewKyc, runSchedulerNow } from "@/app/actions/admin";
-import { Button } from "@/components/ui";
+import { authorizeHeldTransfer, resendTransferOtp, resolveIssue, reviewKyc, runSchedulerNow } from "@/app/actions/admin";
+import { Button, Input } from "@/components/ui";
 
 export function KycReview({ userId }: { userId: string }) {
   const [p, start] = useTransition(); const router = useRouter();
@@ -16,4 +16,19 @@ export function RunScheduler() {
 export function ResolveIssue({ id }: { id: string }) {
   const [p, start] = useTransition(); const router = useRouter();
   return <Button size="sm" variant="ghost" disabled={p} onClick={() => start(async () => { await resolveIssue(id); router.refresh(); })}>Mark resolved</Button>;
+}
+
+export function AuthorizeTransfer({ id }: { id: string }) {
+  const [p, start] = useTransition(); const [code, setCode] = useState(""); const [msg, setMsg] = useState<{ ok?: string; error?: string }>(); const router = useRouter();
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <label htmlFor={`otp-${id}`} className="sr-only">OTP</label>
+        <Input id={`otp-${id}`} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={8} placeholder="OTP" className="h-9 w-28" />
+        <Button size="sm" disabled={p || code.length < 4} onClick={() => start(async () => { setMsg(await authorizeHeldTransfer(id, code)); setCode(""); router.refresh(); })}>{p ? "…" : "Authorize"}</Button>
+        <Button size="sm" variant="ghost" disabled={p} onClick={() => start(async () => setMsg(await resendTransferOtp(id)))}>Resend code</Button>
+      </div>
+      {msg && <span role="status" className={`text-xs ${msg.error ? "text-danger" : "text-success"}`}>{msg.error ?? msg.ok}</span>}
+    </div>
+  );
 }

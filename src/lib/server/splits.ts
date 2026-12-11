@@ -137,7 +137,8 @@ async function dispatch(profile: Profile, t: Transfer, b: Beneficiary, collectio
   } catch (e) {
     r = { status: "failed", error: errMsg(e) };
   }
-  if (r.providerRef) await db().from("transfers").update({ provider_ref: r.providerRef }).eq("id", t.id);
+  if (r.providerRef || (r.status === "pending" && r.error))
+    await db().from("transfers").update({ ...(r.providerRef ? { provider_ref: r.providerRef } : {}), ...(r.status === "pending" && r.error ? { last_error: r.error } : {}) }).eq("id", t.id);
   return applyTransferStatus(t.reference, r.status, r.error);
 }
 

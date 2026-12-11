@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- untyped vendor JSON is narrowed at this boundary */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env, required } from "@/lib/server/env";
-import type { PaymentEvent, PaymentProvider, TransferResult } from "./types";
+import { AWAITING_OTP, type PaymentEvent, type PaymentProvider, type TransferResult } from "./types";
 
 // Monnify adapter: reserved accounts (collection), single disbursements, webhooks (HMAC-SHA512 of raw body with the
 // client secret, header `monnify-signature`). Amounts cross this boundary as major units, our core stays in kobo.
@@ -66,7 +66,7 @@ export const monnifyProvider: PaymentProvider = {
           currency: "NGN", sourceAccountNumber: required(env.monnify.walletAccount, "MONNIFY_WALLET_ACCOUNT_NUMBER"),
         }),
       });
-      return { status: mapStatus(b.status), providerRef: b.reference };
+      return { status: mapStatus(b.status), providerRef: b.reference, error: b.status === "PENDING_AUTHORIZATION" ? AWAITING_OTP : undefined };
     } catch (e) {
       const err = e as Error & { code?: string };
       // D05: duplicate reference → the original attempt exists; let reconciliation read its status.
@@ -103,6 +103,18 @@ export const monnifyProvider: PaymentProvider = {
       default:
         return [{ type: "ignored", eventId: `${j.eventType}:${Date.now()}`, raw: j.eventType }];
     }
+  },
+  async authorizeTransfer(reference, code) {
+    try {
+      const b = await call<any>("/api/v2/disbursements/single/validate-otp", { method: "POST", body: JSON.stringify({ reference, authorizationCode: code }) });
+      return { status: mapStatus(b.status), providerRef: b.reference };
+    } catch (e) {
+      // A wrong or expired code leaves the transfer waiting; surface the message without failing it.
+      return { status: "pending", error: (e as Error).message };
+    }
+  },
+  async resendAuthorization(reference) {
+    await call<any>("/api/v2/disbursements/single/resend-otp", { method: "POST", body: JSON.stringify({ reference }) });
   },
   async listBanks() {
     const b = await call<any[]>("/api/v1/banks");
