@@ -21,7 +21,7 @@ export async function supabaseServer() {
 let admin: SupabaseClient | null = null;
 /** Service-role client. Server only; every query through it must be scoped by a verified user id. */
 export function db(): SupabaseClient {
-  admin ??= createClient(required(env.supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL"), required(env.supabaseService, "SUPABASE_SERVICE_ROLE_KEY"), {
+  admin ??= createClient(required(env.supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL"), required(env.supabaseService, "SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   return admin;

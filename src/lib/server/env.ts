@@ -5,7 +5,8 @@ export const env = {
   appUrl: opt("APP_URL") ?? "http://localhost:3000",
   supabaseUrl: opt("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseAnon: opt("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
-  supabaseService: opt("SUPABASE_SERVICE_ROLE_KEY"),
+  // Prefer the Supabase secret key (sb_secret_…, set by the Vercel–Supabase integration); fall back to the legacy service-role JWT.
+  supabaseService: opt("SUPABASE_SECRET_KEY") ?? opt("SUPABASE_SERVICE_ROLE_KEY"),
   cronSecret: opt("CRON_SECRET"),
   paymentsProvider: (opt("PAYMENTS_PROVIDER") ?? "mock") as "mock" | "monnify",
   kycProvider: (opt("KYC_PROVIDER") ?? "mock") as "mock" | "dojah",
