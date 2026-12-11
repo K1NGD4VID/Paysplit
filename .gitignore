@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local key files (never commit)
+paysplit.env.txt
+*.env.txt
