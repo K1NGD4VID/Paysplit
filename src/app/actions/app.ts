@@ -322,3 +322,19 @@ export async function simulateSalary(_: FormState, fd: FormData): Promise<FormSt
     return { ok: r.run ? `Income received. ${r.run.message}` : "Income received. It will split on your pay day." };
   } catch (e) { return fail(e); }
 }
+
+export async function saveIncome(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const me = await requireUser();
+    const v = z.object({
+      employer: z.string().trim().min(1, "Enter your employer").max(120),
+      salary: money,
+      payday: z.coerce.number().int().min(1).max(28),
+      cycle: z.enum(["each_payin", "fixed_day"]),
+    }).parse(Object.fromEntries(fd));
+    await db().from("profiles").update({ employer: v.employer, monthly_salary_minor: v.salary, payday_day: v.payday, pay_cycle_mode: v.cycle }).eq("id", me.id);
+    await audit(me.id, "profile.income", "profile", me.id, { cycle: v.cycle });
+    revalidatePath("/", "layout");
+    return { ok: "saved" };
+  } catch (e) { return fail(e); }
+}

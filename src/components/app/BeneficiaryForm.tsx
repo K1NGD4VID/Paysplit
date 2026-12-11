@@ -1,0 +1,79 @@
+"use client";
+import { Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState, useTransition } from "react";
+import { archiveBeneficiary, archiveWallet, lookupAccount, saveBeneficiary } from "@/app/actions/app";
+import { Alert, Button, Field, Input, Select } from "@/components/ui";
+import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
+import { Modal } from "@/components/ui/Modal";
+import { WalletForm } from "./Actions";
+
+export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const [state, action] = useActionState(saveBeneficiary, undefined);
+  const [bank, setBank] = useState("");
+  const [acct, setAcct] = useState("");
+  const [resolved, setResolved] = useState<{ name?: string; error?: string }>();
+  const [checking, start] = useTransition();
+  const router = useRouter();
+  useEffect(() => { if (state?.ok) { const t = setTimeout(() => { setOpen(false); router.refresh(); }, 600); return () => clearTimeout(t); } }, [state, router]);
+  useEffect(() => {
+    setResolved(undefined);
+    if (bank && /^\d{10}$/.test(acct)) start(async () => setResolved(await lookupAccount(bank, acct)));
+  }, [bank, acct]);
+  return (
+    <>
+      <Button size="lg" onClick={() => setOpen(true)}><Plus size={18} />Add Beneficiary</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Add Beneficiary" subtitle="A person or business that receives part of your salary">
+        <form action={action} className="flex flex-col gap-4">
+          <FormMessage state={state} />
+          <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
+            <Field label="Name *" htmlFor="b-name"><Input id="b-name" name="name" required placeholder="e.g Mrs. Funke Adebayo" /></Field>
+            <Field label="Type" htmlFor="b-kind"><Select id="b-kind" name="kind"><option value="person">Person</option><option value="business">Business</option></Select></Field>
+          </div>
+          <Field label="Bank *" htmlFor="b-bank">
+            <Select id="b-bank" name="bankCode" required value={bank} onChange={(e) => setBank(e.target.value)}>
+              <option value="" disabled>Choose bank</option>{banks.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
+            </Select>
+          </Field>
+          <input type="hidden" name="bankName" value={banks.find((b) => b.code === bank)?.name ?? ""} />
+          <Field label="Account number *" htmlFor="b-acct" error={resolved?.error}>
+            <Input id="b-acct" name="accountNumber" required inputMode="numeric" maxLength={10} value={acct} onChange={(e) => setAcct(e.target.value.replace(/\D/g, ""))} placeholder="10 digits" aria-describedby="b-acct-name" />
+          </Field>
+          <p id="b-acct-name" aria-live="polite" className="-mt-2 text-sm text-success">{checking ? <span className="text-ink-600">Checking account…</span> : resolved?.name}</p>
+          <Field label="Category" htmlFor="b-cat"><Select id="b-cat" name="category">{["Family Support", "Food & Drinks", "Bills", "Rent", "Tithe", "Tax", "Business", "Other"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+          <SubmitButton size="lg" className="w-full" disabled={!resolved?.name}>Save beneficiary</SubmitButton>
+        </form>
+      </Modal>
+    </>
+  );
+}
+
+export function ArchiveButton({ id, kind, label }: { id: string; kind: "wallet" | "beneficiary"; label: string }) {
+  const [open, setOpen] = useState(false);
+  const [err, setErr] = useState<string>();
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  return (
+    <>
+      <button onClick={() => setOpen(true)} aria-label={`Remove ${label}`} className="rounded-lg p-1.5 text-danger hover:bg-[#FFEBEB]"><Trash2 size={18} /></button>
+      <Modal open={open} onClose={() => setOpen(false)} title={`Remove ${label}?`} subtitle={kind === "wallet" ? "The wallet is archived. Its history and balance stay in your ledger." : "They won't receive future splits. Past transfers stay in your history."}>
+        {err && <div className="mb-4"><Alert tone="error">{err}</Alert></div>}
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="danger" disabled={pending} onClick={() => start(async () => { const r = kind === "wallet" ? await archiveWallet(id) : await archiveBeneficiary(id); if (r?.error) setErr(r.error); else { setOpen(false); router.refresh(); } })}>Remove</Button>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+export function EditWalletButton({ wallet }: { wallet: { id: string; name: string; category: string; color: string; target_minor: number | null } }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>Edit wallet</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Edit Wallet"><WalletForm wallet={wallet} onDone={() => setOpen(false)} /></Modal>
+    </>
+  );
+}
