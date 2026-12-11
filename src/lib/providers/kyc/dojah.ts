@@ -1,0 +1,57 @@
+import { env, required } from "@/lib/server/env";
+import type { IdentityResult, VerificationProvider } from "./types";
+
+// Dojah adapter. NG: NIN / BVN lookup, then selfie match against the registry photo (liveness).
+// Global: document analysis + selfie. Secrets stay server-side; only last-4 of IDs are persisted by the caller.
+async function dojah<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${env.dojah.baseUrl}${path}`, {
+    ...init,
+    headers: {
+      AppId: required(env.dojah.appId, "DOJAH_APP_ID"),
+      Authorization: required(env.dojah.secretKey, "DOJAH_SECRET_KEY"),
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+    signal: AbortSignal.timeout(30_000),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error ?? `Dojah HTTP ${res.status}`);
+  return j.entity as T;
+}
+
+const norm = (s?: string) => (s ?? "").trim().toLowerCase();
+
+export const dojahKyc: VerificationProvider = {
+  name: "dojah",
+  async verifyIdentity({ idType, idNumber, firstName, lastName, country }) {
+    try {
+      if (country === "NG" && (idType === "NIN" || idType === "BVN")) {
+        const e = idType === "NIN"
+          ? await dojah<any>(`/api/v1/kyc/nin?nin=${encodeURIComponent(idNumber)}`)
+          : await dojah<any>(`/api/v1/kyc/bvn/full?bvn=${encodeURIComponent(idNumber)}`);
+        const fn = e.first_name ?? e.firstname, ln = e.last_name ?? e.surname ?? e.lastname;
+        const match = norm(fn) === norm(firstName) || norm(ln) === norm(lastName);
+        return match
+          ? { status: "approved", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln }
+          : { status: "in_review", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln, reason: "Name mismatch, manual review" };
+      }
+      return { status: "in_review", reason: "Global document check runs with the selfie step" };
+    } catch (e) {
+      return { status: "rejected", reason: (e as Error).message };
+    }
+  },
+  async verifyLiveness({ idType, idNumber, selfieBase64 }) {
+    try {
+      const path = idType === "BVN" ? "/api/v1/kyc/bvn/verify" : "/api/v1/kyc/nin/verify";
+      const body = idType === "BVN" ? { bvn: idNumber, selfie_image: selfieBase64 } : { nin: idNumber, selfie_image: selfieBase64 };
+      const e = await dojah<any>(path, { method: "POST", body: JSON.stringify(body) });
+      const sv = e.selfie_verification ?? {};
+      const r: IdentityResult & { confidence?: number } = {
+        status: sv.match ? "approved" : "rejected", confidence: sv.confidence_value, reason: sv.match ? undefined : "Selfie did not match ID photo",
+      };
+      return r;
+    } catch (e) {
+      return { status: "rejected", reason: (e as Error).message };
+    }
+  },
+};

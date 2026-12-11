@@ -29,5 +29,5 @@ export function formatMoney(minor: number, currency: Currency = "NGN", opts: { s
 export const formatBps = (bps: number) => `${bps / 100}%`;
 /** floor(amount * bps / 10000) using integer math only (BigInt guards overflow). */
 export function percentOf(amountMinor: number, bps: number): number {
-  return Number((BigInt(amountMinor) * BigInt(bps)) / 10000n);
+  return Number((BigInt(amountMinor) * BigInt(bps)) / BigInt(10000));
 }
