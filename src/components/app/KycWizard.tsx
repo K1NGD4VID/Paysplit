@@ -79,7 +79,7 @@ function Basics({ country, phone, onDone }: { country: string; phone: string; on
             <option value="NG">Nigeria (NGN)</option><option value="GH">Ghana (USD)</option><option value="KE">Kenya (USD)</option><option value="ZA">South Africa (USD)</option><option value="GB">United Kingdom (USD)</option><option value="US">United States (USD)</option>
           </Select>
         </Field>
-        {c !== "NG" && <Alert tone="info">Outside Nigeria we use the global track: an ID document plus a selfie, and USD via PayPal (coming soon).</Alert>}
+        {c !== "NG" && <Alert tone="info">Outside Nigeria we use the global track: an ID document plus a selfie, and USD via PayPal.</Alert>}
         <Field label="Mobile Phone Number" htmlFor="phone">
           <div className="flex rounded-xl border border-ink-150 focus-within:border-brand-500">
             <span className="flex items-center border-r border-ink-150 px-3 text-ink-700">{dial[c]}</span>

@@ -9,9 +9,10 @@ import { Modal } from "@/components/ui/Modal";
 import { WalletForm } from "./Actions";
 
 export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: string }[] }) {
+  const paypal = banks.length === 1 && banks[0].code === "PAYPAL";
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(saveBeneficiary, undefined);
-  const [bank, setBank] = useState("");
+  const [bank, setBank] = useState(paypal ? "PAYPAL" : "");
   const [acct, setAcct] = useState("");
   const [resolved, setResolved] = useState<{ name?: string; error?: string }>();
   const [checking, start] = useTransition();
@@ -19,7 +20,7 @@ export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: s
   useEffect(() => { if (state?.ok) { const t = setTimeout(() => { setOpen(false); router.refresh(); }, 600); return () => clearTimeout(t); } }, [state, router]);
   const check = (b: string, a: string) => {
     setResolved(undefined);
-    if (b && /^\d{10}$/.test(a)) start(async () => setResolved(await lookupAccount(b, a)));
+    if (b && (paypal ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(a) : /^\d{10}$/.test(a))) start(async () => setResolved(await lookupAccount(b, a)));
   };
   return (
     <>
@@ -37,8 +38,10 @@ export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: s
             </Select>
           </Field>
           <input type="hidden" name="bankName" value={banks.find((b) => b.code === bank)?.name ?? ""} />
-          <Field label="Account number *" htmlFor="b-acct" error={resolved?.error}>
-            <Input id="b-acct" name="accountNumber" required inputMode="numeric" maxLength={10} value={acct} onChange={(e) => { const a = e.target.value.replace(/\D/g, ""); setAcct(a); check(bank, a); }} placeholder="10 digits" aria-describedby="b-acct-name" />
+          <Field label={paypal ? "PayPal email *" : "Account number *"} htmlFor="b-acct" error={resolved?.error}>
+            {paypal
+              ? <Input id="b-acct" name="accountNumber" required type="email" maxLength={254} value={acct} onChange={(e) => { const a = e.target.value.trim(); setAcct(a); check(bank, a); }} placeholder="name@example.com" aria-describedby="b-acct-name" />
+              : <Input id="b-acct" name="accountNumber" required inputMode="numeric" maxLength={10} value={acct} onChange={(e) => { const a = e.target.value.replace(/\D/g, ""); setAcct(a); check(bank, a); }} placeholder="10 digits" aria-describedby="b-acct-name" />}
           </Field>
           <p id="b-acct-name" aria-live="polite" className="-mt-2 text-sm text-success">{checking ? <span className="text-ink-600">Checking account…</span> : resolved?.name}</p>
           <Field label="Category" htmlFor="b-cat"><Select id="b-cat" name="category">{["Family Support", "Food & Drinks", "Bills", "Rent", "Tithe", "Tax", "Business", "Other"].map((c) => <option key={c}>{c}</option>)}</Select></Field>

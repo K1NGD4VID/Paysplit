@@ -214,9 +214,11 @@ export async function saveBeneficiary(_: FormState, fd: FormData): Promise<FormS
       kind: z.enum(["person", "business"]),
       bankCode: z.string().trim().min(2, "Choose a bank").max(10),
       bankName: z.string().trim().min(2).max(80),
-      accountNumber: z.string().trim().regex(/^\d{10}$/, "Account number must be 10 digits"),
+      accountNumber: z.string().trim().max(254),
       category: z.enum(["Family Support", "Food & Drinks", "Bills", "Rent", "Tithe", "Tax", "Business", "Other"]),
     }).parse(Object.fromEntries(fd));
+    if (me.country === "NG" ? !/^\d{10}$/.test(v.accountNumber) : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.accountNumber))
+      return { error: me.country === "NG" ? "Account number must be 10 digits" : "Enter the recipient's PayPal email" };
     const resolved = await paymentsFor(me.country).resolveAccount(v.bankCode, v.accountNumber);
     const b = must(await db().from("beneficiaries").insert({ user_id: me.id, name: v.name, kind: v.kind, bank_code: v.bankCode, bank_name: v.bankName, account_number: v.accountNumber, account_name: resolved.accountName, category: v.category }).select("id").single(), "beneficiary");
     await audit(me.id, "beneficiary.create", "beneficiary", b.id, { bank: v.bankCode });

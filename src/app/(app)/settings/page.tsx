@@ -4,6 +4,7 @@ import { CopyButton, CreateAccountButton, NotificationPrefs, ProfileForm } from 
 import { WalletIcon, walletTone } from "@/components/app/WalletBits";
 import { Badge, ButtonLink, cx, PageHeader, statusLabel, statusTone } from "@/components/ui";
 import { formatMoney } from "@/lib/core/money";
+import { env } from "@/lib/server/env";
 import { requireUser } from "@/lib/server/auth";
 import { getMain, getWallets } from "@/lib/server/queries";
 
@@ -31,7 +32,14 @@ export default async function Settings() {
           <section id="account" className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
             <h2 className="px-3 py-2">Account Details</h2>
             <div className="rounded-xl border border-ink-100 bg-white p-4">
-              {main.account ? (
+              {main.account?.bank_name === "PayPal" ? (
+                <>
+                  <div className="flex items-start justify-between"><p className="text-xs text-ink-600">Your PayPal pay link</p><CopyButton text={`${env.appUrl}/pay/${me.id}`} label="pay link" /></div>
+                  <p className="break-all text-sm font-medium">{`${env.appUrl}/pay/${me.id}`}</p>
+                  <p className="mt-3 text-xs text-ink-600">Account Name</p><p className="text-sm">{main.account.account_name}</p>
+                  <p className="mt-4 text-xs text-ink-600">Share this link with your employer. They pay in USD through PayPal, and the money is split by your rules.</p>
+                </>
+              ) : main.account ? (
                 <>
                   <div className="flex items-start justify-between"><p className="text-xs text-ink-600">Account Number</p><CopyButton text={main.account.account_number} label="account number" /></div>
                   <p className="text-3xl tracking-wide">{main.account.account_number}</p>

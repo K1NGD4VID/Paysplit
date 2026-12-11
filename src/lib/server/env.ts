@@ -27,7 +27,8 @@ export const env = {
   paypal: {
     baseUrl: opt("PAYPAL_BASE_URL") ?? "https://api-m.sandbox.paypal.com",
     clientId: opt("PAYPAL_CLIENT_ID"),
-    secret: opt("PAYPAL_CLIENT_SECRET"),
+    secret: opt("PAYPAL_CLIENT_SECRET") ?? opt("PAYPAL_SECRET_KEY"),
+    webhookId: opt("PAYPAL_WEBHOOK_ID"),
   },
   resendKey: opt("RESEND_API_KEY"),
   emailFrom: opt("EMAIL_FROM") ?? "PaySplit <onboarding@resend.dev>",
