@@ -75,7 +75,7 @@ create table journal_lines (
 create index on journal_lines(entry_id);
 create index on journal_lines(account_id);
 
-create function forbid_mutation() returns trigger language plpgsql as $$
+create function forbid_mutation() returns trigger language plpgsql set search_path = public as $$
 begin raise exception 'ledger rows are immutable'; end $$;
 create trigger journal_entries_immutable before update or delete on journal_entries
   for each row execute function forbid_mutation();
@@ -85,7 +85,7 @@ create trigger journal_lines_immutable before update or delete on journal_lines
 -- Atomically post a balanced entry. p_lines = [{"account_id": "...", "amount_minor": 123}, ...]
 -- Idempotent on p_key: replays return the original entry id and write nothing.
 create function post_journal(p_key text, p_kind text, p_memo text, p_lines jsonb, p_meta jsonb default '{}')
-returns uuid language plpgsql as $$
+returns uuid language plpgsql set search_path = public as $$
 declare
   v_id uuid;
   v_sum bigint;
@@ -115,7 +115,7 @@ begin
   return v_id;
 end $$;
 
-create view account_balances as
+create view account_balances with (security_invoker = true) as
   select a.id as account_id, a.user_id, a.kind, a.name, a.currency,
          coalesce(sum(l.amount_minor), 0)::bigint as balance_minor
   from ledger_accounts a left join journal_lines l on l.account_id = a.id
@@ -295,7 +295,7 @@ create table rate_limits (
 
 -- returns true when the call is allowed
 create function hit_rate_limit(p_key text, p_window_seconds int, p_max int) returns boolean
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 declare v_hits int;
 begin
   insert into rate_limits(key, window_start, hits) values (p_key, now(), 1)
@@ -329,3 +329,9 @@ create policy own_runs on split_runs for select using (user_id = auth.uid());
 create policy own_transfers on transfers for select using (user_id = auth.uid());
 create policy own_notifs on notifications for select using (user_id = auth.uid());
 create policy own_audit on audit_log for select using (user_id = auth.uid());
+
+-- Money-moving and rate-limit functions are server-only: never callable through the public API with anon/user keys.
+revoke execute on function post_journal(text, text, text, jsonb, jsonb) from public, anon, authenticated;
+revoke execute on function hit_rate_limit(text, int, int) from public, anon, authenticated;
+grant execute on function post_journal(text, text, text, jsonb, jsonb) to service_role;
+grant execute on function hit_rate_limit(text, int, int) to service_role;

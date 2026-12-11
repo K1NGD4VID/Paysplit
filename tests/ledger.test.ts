@@ -9,7 +9,8 @@ let main: string, wallet: string, ext: string;
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create schema auth; create table auth.users(id uuid primary key);
-    create function auth.uid() returns uuid language sql as $$ select null::uuid $$;`);
+    create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
+    create role anon; create role authenticated; create role service_role;`);
   await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8").replace("create extension if not exists pgcrypto;", ""));
   await db.exec(`insert into auth.users values ('${uid}'); insert into profiles(id,email) values ('${uid}','a@b.c');`);
   const mk = async (user: string | null, kind: string) =>
