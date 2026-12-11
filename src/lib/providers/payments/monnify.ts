@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- untyped vendor JSON is narrowed at this boundary */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env, required } from "@/lib/server/env";
 import type { PaymentEvent, PaymentProvider, TransferResult } from "./types";

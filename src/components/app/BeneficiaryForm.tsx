@@ -17,10 +17,10 @@ export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: s
   const [checking, start] = useTransition();
   const router = useRouter();
   useEffect(() => { if (state?.ok) { const t = setTimeout(() => { setOpen(false); router.refresh(); }, 600); return () => clearTimeout(t); } }, [state, router]);
-  useEffect(() => {
+  const check = (b: string, a: string) => {
     setResolved(undefined);
-    if (bank && /^\d{10}$/.test(acct)) start(async () => setResolved(await lookupAccount(bank, acct)));
-  }, [bank, acct]);
+    if (b && /^\d{10}$/.test(a)) start(async () => setResolved(await lookupAccount(b, a)));
+  };
   return (
     <>
       <Button size="lg" onClick={() => setOpen(true)}><Plus size={18} />Add Beneficiary</Button>
@@ -32,13 +32,13 @@ export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: s
             <Field label="Type" htmlFor="b-kind"><Select id="b-kind" name="kind"><option value="person">Person</option><option value="business">Business</option></Select></Field>
           </div>
           <Field label="Bank *" htmlFor="b-bank">
-            <Select id="b-bank" name="bankCode" required value={bank} onChange={(e) => setBank(e.target.value)}>
+            <Select id="b-bank" name="bankCode" required value={bank} onChange={(e) => { setBank(e.target.value); check(e.target.value, acct); }}>
               <option value="" disabled>Choose bank</option>{banks.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
             </Select>
           </Field>
           <input type="hidden" name="bankName" value={banks.find((b) => b.code === bank)?.name ?? ""} />
           <Field label="Account number *" htmlFor="b-acct" error={resolved?.error}>
-            <Input id="b-acct" name="accountNumber" required inputMode="numeric" maxLength={10} value={acct} onChange={(e) => setAcct(e.target.value.replace(/\D/g, ""))} placeholder="10 digits" aria-describedby="b-acct-name" />
+            <Input id="b-acct" name="accountNumber" required inputMode="numeric" maxLength={10} value={acct} onChange={(e) => { const a = e.target.value.replace(/\D/g, ""); setAcct(a); check(bank, a); }} placeholder="10 digits" aria-describedby="b-acct-name" />
           </Field>
           <p id="b-acct-name" aria-live="polite" className="-mt-2 text-sm text-success">{checking ? <span className="text-ink-600">Checking account…</span> : resolved?.name}</p>
           <Field label="Category" htmlFor="b-cat"><Select id="b-cat" name="category">{["Family Support", "Food & Drinks", "Bills", "Rent", "Tithe", "Tax", "Business", "Other"].map((c) => <option key={c}>{c}</option>)}</Select></Field>

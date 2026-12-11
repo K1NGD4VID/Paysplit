@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- untyped vendor JSON is narrowed at this boundary */
 import { env, required } from "@/lib/server/env";
 import type { IdentityResult, VerificationProvider } from "./types";
 

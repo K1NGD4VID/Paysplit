@@ -145,6 +145,7 @@ function Liveness({ onDone }: { onDone: () => void }) {
       <p className="mt-1 text-ink-700">Look straight at the camera, remove glasses or hats, and make sure your face is well lit.</p>
       {err && <div className="mt-6"><Alert tone="error">{err}</Alert></div>}
       <div className="mx-auto mt-8 grid aspect-[4/3] w-full max-w-md place-items-center overflow-hidden rounded-2xl bg-ink-850">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
         {shot ? <img src={shot} alt="Your selfie preview" className="h-full w-full object-cover" /> : <video ref={video} muted playsInline aria-label="Camera preview" className={cx("h-full w-full -scale-x-100 object-cover", !stream && "hidden")} />}
         {!shot && !stream && <span className="text-sm text-white/70">Camera is off</span>}
       </div>

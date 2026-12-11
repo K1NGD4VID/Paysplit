@@ -2,7 +2,7 @@
 import { Briefcase, Check, FileText, PiggyBank, Split } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { saveIncome } from "@/app/actions/app";
 import { Button, ButtonLink, cx, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
@@ -23,8 +23,11 @@ export function SetupChecklist(p: {
   const [step, setStep] = useState(first === -1 ? 3 : first);
   const router = useRouter();
   const next = () => { router.refresh(); setStep((s) => Math.min(3, s + 1)); };
-  const [state, action] = useActionState(saveIncome, undefined);
-  useEffect(() => { if (state?.ok) next(); }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [state, action] = useActionState(async (prev: Awaited<ReturnType<typeof saveIncome>>, fd: FormData) => {
+    const r = await saveIncome(prev, fd);
+    if (r?.ok) next();
+    return r;
+  }, undefined);
   const allDone = p.done.every(Boolean);
   return (
     <div className="mx-auto max-w-[680px] overflow-hidden rounded-3xl border border-ink-100 bg-white shadow-sm">

@@ -72,7 +72,7 @@ export function AppHeader({ name, notifications, isAdmin, admin = false }: { nam
             <div className="absolute right-0 top-12 w-96 max-w-[90vw] rounded-2xl border border-ink-100 bg-white shadow-xl">
               <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3"><p className="font-medium">Notifications</p><Link href="/notifications" className="text-sm text-brand-500" onClick={() => setOpen(null)}>View all</Link></div>
               <ul className="max-h-96 overflow-auto">
-                {notifications.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-600">You're all caught up.</li>}
+                {notifications.length === 0 && <li className="px-4 py-8 text-center text-sm text-ink-600">You&apos;re all caught up.</li>}
                 {notifications.slice(0, 8).map((n) => (
                   <li key={n.id} className="border-b border-ink-50 px-4 py-3 last:border-0">
                     <p className="text-sm font-medium text-ink-850">{n.title}</p><p className="text-sm text-ink-700">{n.body}</p>
