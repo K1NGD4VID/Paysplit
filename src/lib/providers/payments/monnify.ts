@@ -62,6 +62,7 @@ export const monnifyProvider: PaymentProvider = {
         body: JSON.stringify({
           amount: toMajor(req.amountMinor), reference: req.reference, narration: req.narration.slice(0, 100),
           destinationBankCode: req.destination.bankCode, destinationAccountNumber: req.destination.accountNumber,
+          destinationAccountName: req.destination.accountName, // required by Monnify since 2025
           currency: "NGN", sourceAccountNumber: required(env.monnify.walletAccount, "MONNIFY_WALLET_ACCOUNT_NUMBER"),
         }),
       });
@@ -108,7 +109,7 @@ export const monnifyProvider: PaymentProvider = {
     return b.map((x) => ({ code: x.code, name: x.name }));
   },
   async resolveAccount(bankCode, accountNumber) {
-    const b = await call<any>(`/api/v1/disbursements/account/validate?accountNumber=${accountNumber}&bankCode=${bankCode}`);
+    const b = await call<any>(`/api/v2/disbursements/account/validate?accountNumber=${accountNumber}&bankCode=${bankCode}`);
     return { accountName: b.accountName };
   },
 };
