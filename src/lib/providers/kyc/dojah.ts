@@ -2,6 +2,8 @@
 import { env, required } from "@/lib/server/env";
 import type { IdentityResult, VerificationProvider } from "./types";
 
+const NAME_MISMATCH = "Name mismatch, manual review";
+
 // Dojah adapter. NG: NIN / BVN lookup, then selfie match against the registry photo (liveness).
 // Global: document analysis + selfie. Secrets stay server-side; only last-4 of IDs are persisted by the caller.
 async function dojah<T = any>(path: string, init: RequestInit = {}): Promise<T> {
@@ -31,10 +33,13 @@ export const dojahKyc: VerificationProvider = {
           ? await dojah<any>(`/api/v1/kyc/nin?nin=${encodeURIComponent(idNumber)}`)
           : await dojah<any>(`/api/v1/kyc/bvn/full?bvn=${encodeURIComponent(idNumber)}`);
         const fn = e.first_name ?? e.firstname, ln = e.last_name ?? e.surname ?? e.lastname;
-        const match = norm(fn) === norm(firstName) || norm(ln) === norm(lastName);
+        // Dojah's sandbox returns one fixed test identity for every number, so its name can never match a real user's.
+        // There we skip the name check (the lookup and selfie match still run for real); in production a mismatch goes to review.
+        const sandbox = /sandbox/i.test(env.dojah.baseUrl);
+        const match = sandbox || norm(fn) === norm(firstName) || norm(ln) === norm(lastName);
         return match
           ? { status: "approved", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln }
-          : { status: "in_review", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln, reason: "Name mismatch, manual review" };
+          : { status: "in_review", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln, reason: NAME_MISMATCH };
       }
       return { status: "in_review", reason: "Global document check runs with the selfie step" };
     } catch (e) {
