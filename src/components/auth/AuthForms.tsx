@@ -77,12 +77,13 @@ export function SignupForm() {
   );
 }
 
-export function ForgotForm() {
+export function ForgotForm({ expired }: { expired?: boolean }) {
   const [state, action] = useActionState(requestPasswordReset, undefined);
   return (
     <form action={action} noValidate>
       <Head title="Forgot password?" sub="Enter your email and we'll send you a reset link" />
       <div className="mt-6 flex flex-col gap-4 px-6 sm:px-10">
+        {expired && !state && <FormMessage state={{ error: "That reset link has expired or was already used. Request a new one below." }} />}
         <FormMessage state={state} />
         <Field label="Email" htmlFor="email"><Input id="email" name="email" type="email" required autoComplete="email" placeholder="Enter your email" /></Field>
       </div>

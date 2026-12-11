@@ -18,8 +18,16 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
-  const { data } = await sb.auth.getUser();
   const path = req.nextUrl.pathname;
+  // Supabase sends failed email links back with ?error_code=… (e.g. otp_expired). Show a useful page instead.
+  const errCode = req.nextUrl.searchParams.get("error_code");
+  if (errCode && !path.startsWith("/auth/")) {
+    const to = req.nextUrl.clone();
+    to.pathname = errCode === "otp_expired" ? "/forgot-password" : "/login";
+    to.search = errCode === "otp_expired" ? "?error=expired" : "?error=link";
+    return NextResponse.redirect(to);
+  }
+  const { data } = await sb.auth.getUser();
   if (!data.user && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
     const to = req.nextUrl.clone();
     to.pathname = "/login";
