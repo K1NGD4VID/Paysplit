@@ -122,6 +122,15 @@ export async function submitLiveness(selfieDataUrl: string): Promise<FormState> 
       return { error: r.reason ?? "Liveness check failed. Try again in good lighting." };
     }
     jar.delete("ps_kyc_id");
+    // If the identity check flagged a name mismatch, liveness alone can't approve: hold for manual (admin) review.
+    const { data: idCheck } = await db().from("kyc_verifications").select("status").eq("user_id", me.id).eq("step", "identity")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (idCheck?.status === "in_review") {
+      await db().from("profiles").update({ kyc_status: "in_review", tier: 1 }).eq("id", me.id);
+      await notify(me.id, "kyc_review", "Verification under review", "Your selfie passed. We're reviewing a name mismatch on your ID and will let you know shortly.");
+      revalidatePath("/", "layout");
+      return { ok: "in_review" };
+    }
     await db().from("profiles").update({ kyc_status: "approved", tier: 2 }).eq("id", me.id);
     await notify(me.id, "kyc_approved", "You're verified", "Your identity is verified. Splits and transfers are now enabled.");
     // provision the dedicated collection account now that we have a verified identity

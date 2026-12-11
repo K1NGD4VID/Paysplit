@@ -7,7 +7,7 @@ import { saveProfileBasics, submitIdentity, submitLiveness } from "@/app/actions
 import { Alert, Button, ButtonLink, cx, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 
-type Step = 1 | 2 | 3 | 4;
+type Step = 1 | 2 | 3 | 4 | 5; // 5 = identity under manual review
 const STEPS = ["Profile Basics", "Identity Verification", "Biometrics Liveness"];
 const HELP = ["We'll use this number for verification and messages about your account.", "Your ID number is checked against the national registry. We only keep the last 4 digits.", "Take a quick selfie in good light. We match it to your ID photo to confirm it's really you."];
 
@@ -34,13 +34,21 @@ export function KycWizard({ initialStep, country, phone, status }: { initialStep
       </aside>
       <section className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
         <div className="flex items-center justify-between px-3 py-2 text-sm">
-          <button type="button" disabled={step <= 1 || step === 4} onClick={() => setStep((s) => (s - 1) as Step)} className="flex items-center gap-1 text-ink-700 disabled:opacity-40"><ChevronLeft size={16} />Previous</button>
+          <button type="button" disabled={step <= 1 || step >= 4} onClick={() => setStep((s) => (s - 1) as Step)} className="flex items-center gap-1 text-ink-700 disabled:opacity-40"><ChevronLeft size={16} />Previous</button>
           <Link href="/dashboard" className="text-brand-500">Do this later</Link>
         </div>
         <div className="min-h-[460px] rounded-xl border border-ink-100 bg-white p-6 sm:p-12">
           {step === 1 && <Basics country={country} phone={phone} onDone={() => done(2)} />}
           {step === 2 && <Identity country={country} rejected={status === "rejected"} onDone={() => done(3)} />}
-          {step === 3 && <Liveness onDone={() => done(4)} />}
+          {step === 3 && <Liveness onDone={(st) => done(st === "in_review" ? 5 : 4)} />}
+          {step === 5 && (
+            <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-[#FFF4E8] text-warning"><Check size={32} /></span>
+              <h2 className="mt-6 text-2xl">We&apos;re reviewing your details</h2>
+              <p className="mt-2 max-w-sm text-ink-700">Your selfie passed, but the name on your ID doesn&apos;t exactly match your profile. Our team will review it shortly. You can set up rules meanwhile; transfers start once you&apos;re approved.</p>
+              <ButtonLink href="/onboarding" className="mt-8" size="lg">Set up salary partitions</ButtonLink>
+            </div>
+          )}
           {step === 4 && (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-[#E8F8EC] text-success"><Check size={32} /></span>
@@ -114,7 +122,7 @@ function Identity({ country, rejected, onDone }: { country: string; rejected: bo
   );
 }
 
-function Liveness({ onDone }: { onDone: () => void }) {
+function Liveness({ onDone }: { onDone: (status?: string) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [shot, setShot] = useState<string | null>(null);
@@ -138,7 +146,7 @@ function Liveness({ onDone }: { onDone: () => void }) {
     if (!f) return; if (f.size > 3_000_000) return setErr("Use an image under 3MB.");
     const r = new FileReader(); r.onload = () => setShot(String(r.result)); r.readAsDataURL(f);
   };
-  const submit = () => start(async () => { const res = await submitLiveness(shot!); if (res?.error) { setErr(res.error); setShot(null); } else onDone(); });
+  const submit = () => start(async () => { const res = await submitLiveness(shot!); if (res?.error) { setErr(res.error); setShot(null); } else onDone(res?.ok); });
   return (
     <div className="flex flex-col">
       <h2 className="text-2xl text-ink-850">Biometrics Liveness</h2>
