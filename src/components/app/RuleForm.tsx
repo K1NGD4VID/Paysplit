@@ -10,7 +10,8 @@ import { Modal } from "@/components/ui/Modal";
 export type DestOpt = { id: string; label: string };
 export type RuleRow = { id: string; name: string; priority: number; dest_type: "wallet" | "beneficiary"; wallet_id: string | null; beneficiary_id: string | null; method: "fixed" | "percent"; value: number; active: boolean };
 
-export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 10 }: { rule?: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; onDone: () => void; nextPriority?: number }) {
+export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 10, currency = "NGN" }: { rule?: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; onDone: () => void; nextPriority?: number; currency?: "NGN" | "USD" }) {
+  const sym = currency === "USD" ? "$" : "₦";
   const [state, action] = useActionState(saveRule, undefined);
   const [dest, setDest] = useState<"wallet" | "beneficiary">(rule?.dest_type ?? (wallets.length ? "wallet" : "beneficiary"));
   const [method, setMethod] = useState<"fixed" | "percent">(rule?.method ?? "fixed");
@@ -48,20 +49,20 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
       <div>
         <p className="mb-2 text-sm font-medium text-ink-850" id="m-label">Allocation Method & Value *</p>
         <div role="radiogroup" aria-labelledby="m-label" className="mb-3 inline-flex rounded-xl bg-ink-50 p-1 text-sm">
-          {([["fixed", "Fix Amount (₦)"], ["percent", "Percentage (%)"]] as const).map(([v, l]) => (
+          {([["fixed", `Fix Amount (${sym})`], ["percent", "Percentage (%)"]] as const).map(([v, l]) => (
             <button key={v} type="button" role="radio" aria-checked={method === v} onClick={() => setMethod(v)} className={cx("rounded-lg px-3 py-1.5", method === v ? "bg-ink-150 font-medium" : "text-ink-600")}>{l}</button>
           ))}
         </div>
         <label htmlFor="r-val" className="sr-only">Value</label>
         <Input id="r-val" name="value" required inputMode="decimal" key={method}
-          defaultValue={rule && rule.method === method ? String(method === "fixed" ? rule.value / 100 : rule.value / 100) : ""} placeholder={method === "fixed" ? "e.g ₦30,000" : "e.g 10"} />
+          defaultValue={rule && rule.method === method ? String(method === "fixed" ? rule.value / 100 : rule.value / 100) : ""} placeholder={method === "fixed" ? (currency === "USD" ? "e.g $300" : "e.g ₦30,000") : "e.g 10"} />
       </div>
       <SubmitButton size="lg" className="w-full" disabled={!opts.length}>{rule ? "Save Split Rule" : "Activate Split Rule"}</SubmitButton>
     </form>
   );
 }
 
-export function AddRuleButton(p: { wallets: DestOpt[]; beneficiaries: DestOpt[]; nextPriority: number }) {
+export function AddRuleButton(p: { wallets: DestOpt[]; beneficiaries: DestOpt[]; nextPriority: number; currency?: "NGN" | "USD" }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -73,7 +74,7 @@ export function AddRuleButton(p: { wallets: DestOpt[]; beneficiaries: DestOpt[];
   );
 }
 
-export function RuleActions({ rule, wallets, beneficiaries }: { rule: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[] }) {
+export function RuleActions({ rule, wallets, beneficiaries, currency }: { rule: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; currency?: "NGN" | "USD" }) {
   const [edit, setEdit] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState<string>();
@@ -87,7 +88,7 @@ export function RuleActions({ rule, wallets, beneficiaries }: { rule: RuleRow; w
       <button onClick={() => setEdit(true)} aria-label={`Edit ${rule.name}`} className="rounded-lg p-1.5 hover:bg-ink-100"><Pencil size={18} /></button>
       <button onClick={() => setConfirm(true)} aria-label={`Delete ${rule.name}`} className="rounded-lg p-1.5 text-danger hover:bg-[#FFEBEB]"><Trash2 size={18} /></button>
       <Modal open={edit} onClose={() => setEdit(false)} title="Edit Split Rule" subtitle="Changes apply from the next split run" width="max-w-[680px]">
-        <RuleForm rule={rule} wallets={wallets} beneficiaries={beneficiaries} onDone={() => setEdit(false)} />
+        <RuleForm rule={rule} wallets={wallets} beneficiaries={beneficiaries} currency={currency} onDone={() => setEdit(false)} />
       </Modal>
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Delete this rule?" subtitle={`"${rule.name}" will stop running. Past transfers stay in your history.`}>
         <div className="grid grid-cols-2 gap-3"><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" disabled={pending} onClick={() => { setConfirm(false); run(() => deleteRule(rule.id)); }}>Delete rule</Button></div>

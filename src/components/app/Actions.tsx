@@ -11,7 +11,7 @@ export function Masked({ value }: { value: string }) {
   const [show, setShow] = useState(true);
   return (
     <span className="inline-flex items-center gap-4">
-      <span aria-live="polite">{show ? value : "₦ • • • • • •"}</span>
+      <span aria-live="polite">{show ? value : `${value.match(/^[^\d-]*/)?.[0] ?? ""} • • • • • •`}</span>
       <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide balance" : "Show balance"} className="text-ink-850">{show ? <Eye size={28} /> : <EyeOff size={28} />}</button>
     </span>
   );

@@ -17,7 +17,7 @@ const STEPS = [
 
 export function SetupChecklist(p: {
   done: boolean[]; income: { employer: string; salary: number; payday: number; cycle: string };
-  wallets: DestOpt[]; beneficiaries: DestOpt[]; banks: { code: string; name: string }[];
+  wallets: DestOpt[]; beneficiaries: DestOpt[]; banks: { code: string; name: string }[]; currency?: "NGN" | "USD";
 }) {
   const first = p.done.findIndex((d) => !d);
   const [step, setStep] = useState(first === -1 ? 3 : first);
@@ -54,7 +54,7 @@ export function SetupChecklist(p: {
             <FormMessage state={state?.error ? state : undefined} />
             <Field label="Employer" htmlFor="emp"><Input id="emp" name="employer" required defaultValue={p.income.employer} placeholder="e.g Talent Nation" /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Monthly Salary Amount" htmlFor="sal"><Input id="sal" name="salary" required inputMode="decimal" defaultValue={p.income.salary ? String(p.income.salary / 100) : ""} placeholder="₦850,000" /></Field>
+              <Field label="Monthly Salary Amount" htmlFor="sal"><Input id="sal" name="salary" required inputMode="decimal" defaultValue={p.income.salary ? String(p.income.salary / 100) : ""} placeholder={p.currency === "USD" ? "$5,000" : "₦850,000"} /></Field>
               <Field label="Expected Payday Day of Month" htmlFor="pd"><Select id="pd" name="payday" defaultValue={p.income.payday}>{Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{ordinal(i + 1)}</option>)}</Select></Field>
             </div>
             <fieldset>
@@ -94,7 +94,7 @@ export function SetupChecklist(p: {
         ) : (
           <div className="flex flex-col gap-4">
             <h2 className="font-medium">Create your first split rule</h2>
-            <RuleForm wallets={p.wallets} beneficiaries={p.beneficiaries} onDone={() => router.refresh()} />
+            <RuleForm wallets={p.wallets} beneficiaries={p.beneficiaries} currency={p.currency} onDone={() => router.refresh()} />
             <Button variant="ghost" onClick={() => setStep(2)}>Back</Button>
           </div>
         ))}

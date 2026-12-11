@@ -15,7 +15,7 @@ export default async function Onboarding() {
         income={{ employer: me.employer ?? "", salary: me.monthly_salary_minor, payday: me.payday_day, cycle: me.pay_cycle_mode }}
         wallets={wallets.map((w) => ({ id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, me.currency)})` }))}
         beneficiaries={bens.map((b) => ({ id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}` }))}
-        banks={banks} />
+        banks={banks} currency={me.currency} />
     </div>
   );
 }

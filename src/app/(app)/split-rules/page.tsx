@@ -28,7 +28,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="pt-6">
-      <PageHeader title="Split Rules" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Split Rules" }]} action={<AddRuleButton wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} />} />
+      <PageHeader title="Split Rules" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Split Rules" }]} action={<AddRuleButton wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} />} />
       <div className="rounded-3xl border border-ink-100 bg-white p-3">
         <section className="card-glow rounded-2xl p-5" aria-label="Allocation summary">
           <div className="flex flex-wrap items-start justify-between gap-6">
@@ -69,7 +69,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
                       <Td><Badge tone={r.active ? "success" : "pending"}>{r.active ? "Active" : "Paused"}</Badge></Td>
                       <Td className="whitespace-nowrap">{new Date(r.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " |")}</Td>
                       <Td className="font-medium">{r.active ? formatMoney(projectRule(r, base), ccy) : "—"}</Td>
-                      <Td><RuleActions rule={{ ...r, value: Number(r.value) }} wallets={wOpts} beneficiaries={bOpts} /></Td>
+                      <Td><RuleActions rule={{ ...r, value: Number(r.value) }} wallets={wOpts} beneficiaries={bOpts} currency={ccy} /></Td>
                     </tr>
                   ))}
                 </tbody>
