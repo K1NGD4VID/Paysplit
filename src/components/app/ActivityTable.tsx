@@ -22,7 +22,7 @@ export function ActivityTable({ title, rows, total, page, pageSize, basePath, pa
     <section className="min-w-0 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
         <h2 className="text-lg text-ink-850">{title}</h2>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <form role="search" action={basePath} className="relative">
             {params.filter && <input type="hidden" name="filter" value={params.filter} />}
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-600" />

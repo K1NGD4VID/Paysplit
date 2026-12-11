@@ -52,7 +52,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
         <section className="mt-4 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
           <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
             <h2 className="text-lg">All Salary Rules</h2>
-            <div className="flex gap-2">
+            <div className="flex min-w-0 max-w-full flex-wrap gap-2">
               <form role="search"><label htmlFor="rq" className="sr-only">Search rules</label><input id="rq" name="q" defaultValue={sp.q} placeholder="Search" className="h-10 w-40 rounded-xl border border-ink-150 bg-white px-3 text-sm" />{sp.filter && <input type="hidden" name="filter" value={sp.filter} />}</form>
               <nav aria-label="Filter rules" className="flex max-w-full overflow-x-auto whitespace-nowrap rounded-xl border border-ink-100 bg-ink-50 p-1 text-sm">{tab("all", "All")}{tab("active", "Active")}{tab("paused", "Paused")}</nav>
             </div>
