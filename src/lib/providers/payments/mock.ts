@@ -26,10 +26,11 @@ export const mockProvider: PaymentProvider = {
     return { status, providerRef: `MOCKTX-${req.reference}`, error: status === "failed" ? "Beneficiary bank unavailable (sandbox)" : undefined };
   },
   async getTransferStatus(reference) {
+    // Pending mock transfers settle when reconciled. Serverless instances don't share memory, so an unknown
+    // reference is treated as settled (the sandbox always eventually succeeds).
     const s = store.__mockTransfers!.get(reference);
-    // pending mock transfers settle when reconciled
     if (s === "pending") store.__mockTransfers!.set(reference, "success");
-    return { found: !!s, status: s === "pending" ? "success" : (s ?? "failed") };
+    return { found: true, status: s === "failed" ? "failed" : "success" };
   },
   async parseWebhook(rawBody, headers) {
     const sig = headers.get("x-mock-signature") ?? "";

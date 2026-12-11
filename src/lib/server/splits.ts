@@ -1,7 +1,7 @@
 import "server-only";
 import { formatMoney } from "@/lib/core/money";
 import { planSplit } from "@/lib/core/split-engine";
-import { paymentsFor, providerByName } from "@/lib/providers/payments";
+import { paymentsFor } from "@/lib/providers/payments";
 import type { TransferResult } from "@/lib/providers/payments/types";
 import { audit } from "./audit";
 import { balance, ensureLedgerAccounts, externalAccount, move } from "./ledger";
@@ -268,9 +268,9 @@ export async function reconcile(): Promise<{ checked: number; fixed: number; iss
     if (s.status !== "pending") { await applyTransferStatus(t.reference, s.status); fixed++; }
   }
   // success in our books must be success at the provider (sample recent ones)
-  const recent = must(await db().from("transfers").select("id, reference, user_id").eq("status", "success").eq("dest_type", "beneficiary").gte("updated_at", new Date(Date.now() - 86_400_000).toISOString()).limit(50), "recent") as Transfer[];
+  const recent = must(await db().from("transfers").select("id, reference, user_id, profiles(country)").eq("status", "success").eq("dest_type", "beneficiary").gte("updated_at", new Date(Date.now() - 86_400_000).toISOString()).limit(50), "recent") as (Transfer & { profiles: { country: string } | null })[];
   for (const t of recent) {
-    const s = await providerByName("mock")!.getTransferStatus(t.reference).catch(() => null);
+    const s = await paymentsFor(t.profiles?.country ?? "NG").getTransferStatus(t.reference).catch(() => null);
     if (s?.found && s.status === "failed") { issues++; await db().from("reconciliation_issues").insert({ transfer_id: t.id, kind: "status_mismatch", detail: { ours: "success", provider: "failed" } }); }
   }
   return { checked: open.length, fixed, issues };
