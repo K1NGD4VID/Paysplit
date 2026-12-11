@@ -33,7 +33,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
         <section className="card-glow rounded-2xl p-5" aria-label="Allocation summary">
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div><p className="text-sm text-ink-800">Monthly Salary Baseline</p><p className="mt-1 text-3xl font-medium">{base ? formatMoney(base, ccy) : <Link href="/settings" className="text-lg text-brand-500 underline">Set your salary</Link>}</p></div>
-            <div className="flex gap-8 text-sm">
+            <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
               <div><p className="text-ink-700">Total Allocated</p><p className="mt-1 text-xl font-medium">{formatMoney(total, ccy)}</p></div>
               <div><p className="text-ink-700">Spend Account Remainder</p><p className="mt-1 text-xl font-medium text-success">{formatMoney(Math.max(0, base - total), ccy)}</p></div>
             </div>
@@ -54,7 +54,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
             <h2 className="text-lg">All Salary Rules</h2>
             <div className="flex gap-2">
               <form role="search"><label htmlFor="rq" className="sr-only">Search rules</label><input id="rq" name="q" defaultValue={sp.q} placeholder="Search" className="h-10 w-40 rounded-xl border border-ink-150 bg-white px-3 text-sm" />{sp.filter && <input type="hidden" name="filter" value={sp.filter} />}</form>
-              <nav aria-label="Filter rules" className="flex rounded-xl border border-ink-100 bg-ink-50 p-1 text-sm">{tab("all", "All")}{tab("active", "Active")}{tab("paused", "Paused")}</nav>
+              <nav aria-label="Filter rules" className="flex max-w-full overflow-x-auto whitespace-nowrap rounded-xl border border-ink-100 bg-ink-50 p-1 text-sm">{tab("all", "All")}{tab("active", "Active")}{tab("paused", "Paused")}</nav>
             </div>
           </div>
           <div className="overflow-x-auto rounded-xl border border-ink-100 bg-white">

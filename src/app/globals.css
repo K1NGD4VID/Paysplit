@@ -11,6 +11,8 @@
 }
 
 html { -webkit-font-smoothing: antialiased; }
+/* Grid and flex items default to min-width:auto, so a wide table inside one stretches the page on phones. */
+.grid > * { min-width: 0; }
 body { background: var(--color-surface); color: #111; font-family: var(--font-sans); }
 :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
 .card-glow { background: linear-gradient(180deg, #EBF6FE 0%, #ffffff 100%); }

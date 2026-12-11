@@ -31,7 +31,7 @@ export function ProfileForm({ p }: { p: Profile }) {
       <Box title="Salary Income Source">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2"><Field label="Employer" htmlFor="emp"><Input id="emp" name="employer" defaultValue={p.employer ?? ""} /></Field></div>
-          <Field label="Monthly Salary Amount" htmlFor="sal"><div className="flex rounded-xl border border-ink-150"><span className="flex items-center border-r border-ink-150 px-3 text-sm">{p.currency}</span><input id="sal" name="salary" inputMode="decimal" defaultValue={p.monthly_salary_minor ? String(p.monthly_salary_minor / 100) : ""} className="h-12 flex-1 rounded-r-xl px-3 outline-none" /></div></Field>
+          <Field label="Monthly Salary Amount" htmlFor="sal"><div className="flex rounded-xl border border-ink-150"><span className="flex items-center border-r border-ink-150 px-3 text-sm">{p.currency}</span><input id="sal" name="salary" inputMode="decimal" defaultValue={p.monthly_salary_minor ? String(p.monthly_salary_minor / 100) : ""} className="h-12 min-w-0 flex-1 rounded-r-xl px-3 outline-none" /></div></Field>
           <Field label="Expected Payday Day of Month" htmlFor="pd"><Select id="pd" name="payday" defaultValue={p.payday_day}>{Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</Select></Field>
           <div className="sm:col-span-2"><Field label="Pay cycle" htmlFor="cy" hint="'On my payday' holds pay-ins and splits once a month (timezone-aware)."><Select id="cy" name="cycle" defaultValue={p.pay_cycle_mode}><option value="each_payin">Split each pay-in as it arrives</option><option value="fixed_day">Split on my payday</option></Select></Field></div>
         </div>

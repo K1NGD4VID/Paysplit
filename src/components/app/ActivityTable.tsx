@@ -19,7 +19,7 @@ export function ActivityTable({ title, rows, total, page, pageSize, basePath, pa
   const current = params.filter ?? "all";
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
-    <section className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
+    <section className="min-w-0 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
         <h2 className="text-lg text-ink-850">{title}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -29,7 +29,7 @@ export function ActivityTable({ title, rows, total, page, pageSize, basePath, pa
             <label htmlFor={`q-${title}`} className="sr-only">Search</label>
             <input id={`q-${title}`} name="q" defaultValue={params.q} placeholder="Search" className="h-10 w-40 rounded-xl border border-ink-150 bg-white pl-9 pr-3 text-sm" />
           </form>
-          <nav aria-label="Filter" className="flex rounded-xl border border-ink-100 bg-ink-50 p-1 text-sm">
+          <nav aria-label="Filter" className="flex max-w-full overflow-x-auto whitespace-nowrap rounded-xl border border-ink-100 bg-ink-50 p-1 text-sm">
             {tabs.map((t) => (
               <Link key={t.key} href={href({ filter: t.key, page: undefined })} aria-current={current === t.key ? "true" : undefined}
                 className={cx("rounded-lg px-3 py-1.5", current === t.key ? "bg-white shadow-sm text-ink-850" : "text-ink-700 hover:text-ink-850")}>{t.label}</Link>
