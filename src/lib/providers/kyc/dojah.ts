@@ -41,13 +41,30 @@ export const dojahKyc: VerificationProvider = {
           ? { status: "approved", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln }
           : { status: "in_review", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln, reason: NAME_MISMATCH };
       }
-      return { status: "in_review", reason: "Global document check runs with the selfie step" };
+      // Global track: the ID number is recorded and the selfie is checked for liveness in the next step.
+      // A document-image check needs a photo of the ID, which this flow doesn't collect yet, so outside the sandbox it goes to review.
+      return /sandbox/i.test(env.dojah.baseUrl)
+        ? { status: "approved", providerRef: `${idType}-${idNumber.slice(-4)}` }
+        : { status: "in_review", providerRef: `${idType}-${idNumber.slice(-4)}`, reason: "Document check pending review" };
     } catch (e) {
       return { status: "rejected", reason: (e as Error).message };
     }
   },
   async verifyLiveness({ idType, idNumber, selfieBase64 }) {
     try {
+      if (idType !== "NIN" && idType !== "BVN") {
+        // Global track: no registry photo to match against, so check the selfie is a live face.
+        try {
+          const e = await dojah<any>("/api/v1/ml/liveness", { method: "POST", body: JSON.stringify({ image: selfieBase64 }) });
+          const prob = Number(e?.liveness?.liveness_probability ?? e?.liveness_probability ?? 0);
+          const live = e?.liveness?.liveness_check ?? prob >= 50;
+          return { status: live ? "approved" : "rejected", confidence: prob, reason: live ? undefined : "Selfie did not pass the liveness check" };
+        } catch (err) {
+          // The sandbox may not serve this model; there we let the test user through rather than block on mock data.
+          if (/sandbox/i.test(env.dojah.baseUrl)) return { status: "approved", reason: `sandbox: ${(err as Error).message}` };
+          throw err;
+        }
+      }
       const path = idType === "BVN" ? "/api/v1/kyc/bvn/verify" : "/api/v1/kyc/nin/verify";
       const body = idType === "BVN" ? { bvn: idNumber, selfie_image: selfieBase64 } : { nin: idNumber, selfie_image: selfieBase64 };
       const e = await dojah<any>(path, { method: "POST", body: JSON.stringify(body) });
