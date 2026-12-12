@@ -9,7 +9,8 @@
 | Auth | Supabase Auth | Free, email+password with confirmation and reset, JWT sessions verified server-side; chosen over Clerk to keep auth and data in one place. |
 | Payments (NG) | Monnify sandbox | Reserved (virtual) accounts per user for salary collection, single disbursements, HMAC-signed webhooks: exactly the collection-account model the brief asks for, without debiting the user's bank. |
 | Payments (global) | PayPal sandbox | Chosen over Stripe because Stripe Treasury (the account-holding product) is US-only. Pay-ins come through a per-user pay link (Orders v2, `custom_id` = user); payouts use the Payouts API with `sender_batch_id` = attempt reference, so a retry can't pay twice. USD, behind the same `PaymentProvider` port. |
-| KYC | Dojah sandbox | NIN and BVN lookups plus selfie match for the Nigerian liveness requirement, and a selfie liveness check for global users, under one vendor. |
+| KYC (NG) | Dojah sandbox | NIN and BVN lookups plus a selfie match against the registry photo, for the Nigerian liveness requirement. |
+| KYC (global) | Stripe Identity (test mode) | Document capture for 120+ countries plus a live selfie matched to the document, in a hosted flow, so PaySplit never handles ID images. Test mode is free. Going live needs a Stripe account in a supported country (US, UK, EU and others), which is why Dojah stays as the fallback. |
 | Email | Resend | Free tier, simple HTTPS API; adapter falls back to logging when no key is set. |
 | Hosting | Vercel Hobby | Free, native Next.js. |
 | Scheduler | GitHub Actions every 15 min + Vercel daily cron | Hobby crons are daily only; Actions gives frequent, free, idempotent ticks for retries and reconciliation. |

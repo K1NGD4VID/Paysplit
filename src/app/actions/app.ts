@@ -1,13 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { parseMajor } from "@/lib/core/money";
 import { validateRuleSet } from "@/lib/core/split-engine";
 import { kycFor, type IdType } from "@/lib/providers/kyc";
+import { createIdentitySession, stripeIdentityEnabled } from "@/lib/providers/kyc/stripe";
 import { paymentsFor } from "@/lib/providers/payments";
 import { audit } from "@/lib/server/audit";
 import { requireUser } from "@/lib/server/auth";
 import { env } from "@/lib/server/env";
+import { ensureCollectionAccount } from "@/lib/server/collection";
 import { createWalletAccount } from "@/lib/server/ledger";
 import { errMsg, log } from "@/lib/server/logger";
 import { notify } from "@/lib/server/notify";
@@ -99,6 +102,22 @@ export async function submitIdentity(_: FormState, fd: FormData): Promise<FormSt
   } catch (e) { return fail(e); }
 }
 
+/** Global track: start a Stripe Identity session (document + live selfie in Stripe's hosted flow) and send the user there. */
+export async function startStripeIdentity(): Promise<FormState> {
+  let url: string;
+  try {
+    const me = await requireUser();
+    if (me.country === "NG" || !stripeIdentityEnabled()) return { error: "Stripe verification isn't available for your region." };
+    if (me.kyc_status === "approved") return { ok: "approved" };
+    if (!(await rateLimit(`kyc-stripe:${me.id}`, 8, 3600))) return { error: "Too many verification attempts. Try again in an hour." };
+    const s = await createIdentitySession({ userId: me.id, email: me.email, returnUrl: `${env.appUrl}/kyc/stripe-return` });
+    await db().from("kyc_verifications").insert({ user_id: me.id, provider: "stripe", track: "GLOBAL", step: "identity", status: "pending", provider_ref: s.id, result: {} });
+    await audit(me.id, "kyc.stripe.started", "kyc", undefined, {});
+    url = s.url!;
+  } catch (e) { return fail(e); }
+  redirect(url);
+}
+
 export async function submitLiveness(selfieDataUrl: string): Promise<FormState> {
   try {
     const me = await requireUser();
@@ -138,19 +157,6 @@ export async function submitLiveness(selfieDataUrl: string): Promise<FormState> 
     revalidatePath("/", "layout");
     return { ok: "approved" };
   } catch (e) { return fail(e); }
-}
-
-async function ensureCollectionAccount(userId: string, id?: { t: IdType; n: string }) {
-  const { data: existing } = await db().from("virtual_accounts").select("user_id").eq("user_id", userId).maybeSingle();
-  if (existing) return;
-  const { data: p } = await db().from("profiles").select("*").eq("id", userId).single();
-  const provider = paymentsFor(p.country);
-  const acct = await provider.createCollectionAccount({
-    accountRef: userId, name: `${p.first_name} ${p.last_name}`.trim() || "PaySplit User", email: p.email,
-    bvn: id?.t === "BVN" ? id.n : undefined, nin: id?.t === "NIN" ? id.n : undefined,
-  });
-  await db().from("virtual_accounts").insert({ user_id: userId, provider: provider.name, provider_ref: acct.providerRef, account_number: acct.accountNumber, account_name: acct.accountName, bank_name: acct.bankName });
-  await audit(userId, "collection_account.created", "virtual_account", userId, { provider: provider.name });
 }
 
 export async function createCollectionAccount(): Promise<FormState> {

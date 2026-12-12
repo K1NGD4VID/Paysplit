@@ -12,7 +12,7 @@ PaySplit routes an incoming salary into savings wallets and transfers to other p
 |---|---|---|
 | Sign up, log in, password reset | Supabase Auth | Working |
 | Nigerian KYC: NIN/BVN lookup + selfie match | Dojah sandbox | Working (selfie match confidence returned by Dojah) |
-| Global KYC: ID number + selfie liveness | Dojah sandbox (`/ml/liveness`) | Working |
+| Global KYC: document photo + live selfie | Stripe Identity (test mode, hosted flow) | Used when `STRIPE_SECRET_KEY` is set; otherwise Dojah ID number + selfie liveness |
 | NGN beneficiary name lookup | Monnify sandbox (v2 account validate) | Working |
 | NGN payouts | Monnify sandbox single transfer | Working: payouts complete without a manual step |
 | USD pay-in via pay link | PayPal sandbox Orders v2 (checkout + capture) | Working: a $2,500 sandbox payment captured and split 20% / 80% |
@@ -64,7 +64,7 @@ Salary ──► Monnify reserved account ──webhook──► pay_in (unique 
 Supabase Auth (email + password, email confirmation, reset). The browser never talks to the database: all reads/writes go through server code using a verified user id; RLS is enabled on every table as defense in depth. Service-role key and provider secrets are server-only. Zod validation on every input. Postgres-backed rate limits on login, signup, reset, KYC, account lookup and run-now. Only the last 4 digits of NIN/BVN are stored; the full number lives in a 15-minute httpOnly cookie between the ID and selfie steps. Audit log (immutable) for logins, rule changes, disbursements, KYC and admin actions. Security headers, CSV formula-injection escaping, structured logs with no PII.
 
 ### KYC & regions
-`VerificationProvider` and `PaymentProvider` ports with a region router (`src/lib/providers`). Nigeria: Dojah NIN/BVN lookup + selfie match, Monnify reserved account + single transfers. Elsewhere: Dojah global track and PayPal (USD) behind the same interface. PayPal pay-ins come through each user's public pay link (`/pay/<id>`, PayPal Checkout with `custom_id` = user, captured on return and via the `PAYMENT.CAPTURE.COMPLETED` webhook, deduplicated on the capture id). Payouts use the Payouts API to the beneficiary's PayPal email with `sender_batch_id` = attempt reference, so a retry can't pay twice. Webhooks at `/api/webhooks/paypal` are verified with PayPal's verify-webhook-signature (`PAYPAL_WEBHOOK_ID`). The engine, ledger and scheduler never import a vendor SDK. Tiers: 0 = unverified (can set up, can't disburse), 1 = ID verified, 2 = ID + liveness; daily outbound limits per tier.
+`VerificationProvider` and `PaymentProvider` ports with a region router (`src/lib/providers`). Nigeria: Dojah NIN/BVN lookup + selfie match, Monnify reserved account + single transfers. Elsewhere: Stripe Identity (document + matching live selfie in Stripe's hosted flow; result applied from the return URL and the signed `identity.verification_session.*` webhook, idempotently) and PayPal (USD) behind the same interface. PayPal pay-ins come through each user's public pay link (`/pay/<id>`, PayPal Checkout with `custom_id` = user, captured on return and via the `PAYMENT.CAPTURE.COMPLETED` webhook, deduplicated on the capture id). Payouts use the Payouts API to the beneficiary's PayPal email with `sender_batch_id` = attempt reference, so a retry can't pay twice. Webhooks at `/api/webhooks/paypal` are verified with PayPal's verify-webhook-signature (`PAYPAL_WEBHOOK_ID`). The engine, ledger and scheduler never import a vendor SDK. Tiers: 0 = unverified (can set up, can't disburse), 1 = ID verified, 2 = ID + liveness; daily outbound limits per tier.
 
 ## Running locally
 
@@ -88,6 +88,7 @@ npm run lint && npm run typecheck && npm run build
 1. Vercel: import the repo, set the env vars from `.env.example`.
 2. Supabase Auth → URL config: site URL = your Vercel URL, redirect `https://<app>/auth/callback`.
 3. Monnify dashboard → Developer → Webhooks: `https://<app>/api/webhooks/monnify` for **Transaction completion** and **Disbursement**.
+   Stripe dashboard → Developers → Webhooks: `https://<app>/api/webhooks/stripe` (events `identity.verification_session.*`), then set `STRIPE_WEBHOOK_SECRET`.
    PayPal developer dashboard → app → Webhooks: `https://<app>/api/webhooks/paypal` (events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.PAYOUTS-ITEM.*`), then set `PAYPAL_WEBHOOK_ID`.
 4. GitHub → Settings → Variables `APP_URL`, Secrets `CRON_SECRET` (enables the 15-minute scheduler).
 

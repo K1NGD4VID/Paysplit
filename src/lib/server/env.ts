@@ -30,6 +30,11 @@ export const env = {
     secret: opt("PAYPAL_CLIENT_SECRET") ?? opt("PAYPAL_SECRET_KEY"),
     webhookId: opt("PAYPAL_WEBHOOK_ID"),
   },
+  // Stripe Identity: global (non-NG) KYC, document + matching selfie in Stripe's hosted flow
+  stripe: {
+    secretKey: opt("STRIPE_SECRET_KEY"),
+    webhookSecret: opt("STRIPE_WEBHOOK_SECRET"),
+  },
   resendKey: opt("RESEND_API_KEY"),
   emailFrom: opt("EMAIL_FROM") ?? "PaySplit <onboarding@resend.dev>",
 };

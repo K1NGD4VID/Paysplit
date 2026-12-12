@@ -3,7 +3,7 @@ import { Camera, Check, ChevronLeft, RotateCcw, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { saveProfileBasics, submitIdentity, submitLiveness } from "@/app/actions/app";
+import { saveProfileBasics, startStripeIdentity, submitIdentity, submitLiveness } from "@/app/actions/app";
 import { Alert, Button, ButtonLink, cx, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 
@@ -11,8 +11,15 @@ type Step = 1 | 2 | 3 | 4 | 5; // 5 = identity under manual review
 const STEPS = ["Profile Basics", "Identity Verification", "Biometrics Liveness"];
 const HELP = ["We'll use this number for verification and messages about your account.", "Your ID number is checked against the national registry. We only keep the last 4 digits.", "Take a quick selfie in good light. We match it to your ID photo to confirm it's really you."];
 
-export function KycWizard({ initialStep, country, phone, status }: { initialStep: Step; country: string; phone: string; status: string }) {
+const STRIPE_STEPS = ["Profile Basics", "Document & Selfie"];
+const STRIPE_HELP = [HELP[0], "Photograph your passport, ID card or driving licence, then take a live selfie. Stripe checks both; we never see or store the images."];
+
+export function KycWizard({ initialStep, country, phone, status, stripe = false, stripeLast }: { initialStep: Step; country: string; phone: string; status: string; stripe?: boolean; stripeLast?: { status: string; reason?: string } }) {
   const [step, setStep] = useState<Step>(initialStep);
+  // Stripe's hosted flow is only for the global track; the country is chosen on step 1, so track it here.
+  const [c, setCountry] = useState(country);
+  const useStripe = stripe && c !== "NG";
+  const steps = useStripe ? STRIPE_STEPS : STEPS, help = useStripe ? STRIPE_HELP : HELP;
   const router = useRouter();
   const done = (s: Step) => { setStep(s); router.refresh(); };
   return (
@@ -20,7 +27,7 @@ export function KycWizard({ initialStep, country, phone, status }: { initialStep
       <aside className="flex flex-col items-center rounded-2xl bg-gradient-to-b from-brand-50 to-white px-6 py-10 text-center">
         <div aria-hidden className="grid h-24 w-20 place-items-center rounded-lg border border-ink-100 bg-white shadow-md"><span className="h-8 w-8 rounded-full bg-ink-400" /></div>
         <ol className="mt-10 flex flex-col gap-6">
-          {STEPS.map((s, i) => {
+          {steps.map((s, i) => {
             const n = (i + 1) as Step, active = n === step, complete = n < step;
             return (
               <li key={s} aria-current={active ? "step" : undefined} className="flex flex-col items-center gap-1">
@@ -30,7 +37,7 @@ export function KycWizard({ initialStep, country, phone, status }: { initialStep
             );
           })}
         </ol>
-        <p className="mt-10 max-w-xs text-sm text-ink-850">{HELP[Math.min(step, 3) - 1]}</p>
+        <p className="mt-10 max-w-xs text-sm text-ink-850">{help[Math.min(step, steps.length) - 1]}</p>
       </aside>
       <section className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
         <div className="flex items-center justify-between px-3 py-2 text-sm">
@@ -38,14 +45,14 @@ export function KycWizard({ initialStep, country, phone, status }: { initialStep
           <Link href="/dashboard" className="text-brand-500">Do this later</Link>
         </div>
         <div className="min-h-[460px] rounded-xl border border-ink-100 bg-white p-6 sm:p-12">
-          {step === 1 && <Basics country={country} phone={phone} onDone={() => done(2)} />}
-          {step === 2 && <Identity country={country} rejected={status === "rejected"} onDone={() => done(3)} />}
+          {step === 1 && <Basics country={country} phone={phone} onDone={(nc) => { setCountry(nc); done(2); }} />}
+          {step === 2 && (useStripe ? <StripeIdentity last={stripeLast} /> : <Identity country={c} rejected={status === "rejected"} onDone={() => done(3)} />)}
           {step === 3 && <Liveness onDone={(st) => done(st === "in_review" ? 5 : 4)} />}
           {step === 5 && (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-[#FFF4E8] text-warning"><Check size={32} /></span>
               <h2 className="mt-6 text-2xl">We&apos;re reviewing your details</h2>
-              <p className="mt-2 max-w-sm text-ink-700">Your selfie passed, but the name on your ID doesn&apos;t exactly match your profile. Our team will review it shortly. You can set up rules meanwhile; transfers start once you&apos;re approved.</p>
+              <p className="mt-2 max-w-sm text-ink-700">{useStripe ? "Stripe is still checking your document. This usually takes a minute or two; refresh this page to see the result. You can set up rules meanwhile; transfers start once you're approved." : <>Your selfie passed, but the name on your ID doesn&apos;t exactly match your profile. Our team will review it shortly. You can set up rules meanwhile; transfers start once you&apos;re approved.</>}</p>
               <ButtonLink href="/onboarding" className="mt-8" size="lg">Set up salary partitions</ButtonLink>
             </div>
           )}
@@ -63,10 +70,10 @@ export function KycWizard({ initialStep, country, phone, status }: { initialStep
   );
 }
 
-function Basics({ country, phone, onDone }: { country: string; phone: string; onDone: () => void }) {
+function Basics({ country, phone, onDone }: { country: string; phone: string; onDone: (country: string) => void }) {
   const [state, action] = useActionState(saveProfileBasics, undefined);
   const [c, setC] = useState(country || "NG");
-  useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
+  useEffect(() => { if (state?.ok) onDone(c); }, [state, onDone, c]);
   const dial: Record<string, string> = { NG: "+234", GH: "+233", KE: "+254", US: "+1", GB: "+44", ZA: "+27" };
   return (
     <form action={action} className="flex h-full flex-col">
@@ -164,5 +171,26 @@ function Liveness({ onDone }: { onDone: (status?: string) => void }) {
         {shot && <><Button variant="ghost" onClick={() => setShot(null)}><RotateCcw size={16} />Retake</Button><Button onClick={submit} disabled={pending}>{pending ? "Checking…" : "Submit selfie"}</Button></>}
       </div>
     </div>
+  );
+}
+
+function StripeIdentity({ last }: { last?: { status: string; reason?: string } }) {
+  const [state, action] = useActionState(startStripeIdentity, undefined);
+  return (
+    <form action={action} className="flex flex-col">
+      <h2 className="text-2xl text-ink-850">Verify your identity</h2>
+      <p className="mt-1 text-ink-700">You&apos;ll go to Stripe, our identity partner, to photograph your ID and take a live selfie. It takes about two minutes, then you come straight back here.</p>
+      <div className="mt-8 flex flex-col gap-5">
+        {last?.status === "rejected" && !state && <Alert tone="error">{last.reason ? `Your last attempt wasn't approved: ${last.reason}` : "Your last attempt wasn't approved."} You can try again.</Alert>}
+        <FormMessage state={state?.error ? state : undefined} />
+        <ul className="flex flex-col gap-2 text-sm text-ink-800">
+          <li>• Passport, national ID card or driving licence</li>
+          <li>• A phone or laptop camera</li>
+          <li>• Good light, and the whole document in frame</li>
+        </ul>
+        <label className="flex items-start gap-2 text-sm text-ink-800"><input type="checkbox" required className="mt-0.5 h-4 w-4 accent-brand-500" />I consent to PaySplit verifying my identity with Stripe.</label>
+      </div>
+      <SubmitButton size="lg" className="mt-12 w-full" pendingText="Opening Stripe…">Continue to Stripe</SubmitButton>
+    </form>
   );
 }
