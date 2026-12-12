@@ -14,7 +14,7 @@ PaySplit routes an incoming salary into savings wallets and transfers to other p
 | Nigerian KYC: NIN/BVN lookup + selfie match | Dojah sandbox | Working (selfie match confidence returned by Dojah) |
 | Global KYC: ID number + selfie liveness | Dojah sandbox (`/ml/liveness`) | Working |
 | NGN beneficiary name lookup | Monnify sandbox (v2 account validate) | Working |
-| NGN payouts | Monnify sandbox single transfer | Working up to Monnify's OTP step (see limitations) |
+| NGN payouts | Monnify sandbox single transfer | Working: payouts complete without a manual step |
 | USD pay-in via pay link | PayPal sandbox Orders v2 (checkout + capture) | Working: a $2,500 sandbox payment captured and split 20% / 80% |
 | USD payouts | PayPal sandbox Payouts | Built and tested from the API; not yet exercised from the UI |
 | Emails | Resend | Working (sandbox sender `onboarding@resend.dev`) |
@@ -22,7 +22,7 @@ PaySplit routes an incoming salary into savings wallets and transfers to other p
 "Simulate salary" on the dashboard (sandbox only) injects a pay-in through the same code path as a provider webhook, for demos where no real pay-in arrives.
 
 ### Known limitations
-- **Monnify transfer OTP.** Monnify holds every disbursement at `PENDING_AUTHORIZATION` until a code emailed to the merchant is entered. Until Monnify switches this off for the account, held transfers show on Admin → "Transfers awaiting Monnify OTP", where the code can be entered (or resent). The waiver has been requested from Monnify's integration team.
+- **Monnify transfer OTP.** Monnify holds disbursements at `PENDING_AUTHORIZATION` until a merchant OTP is entered, unless they switch it off for the account. It is switched off for this sandbox account (Dec 2026), so payouts complete on their own. The app still handles the held state: such transfers show on Admin → "Transfers awaiting Monnify OTP", where the code can be entered or resent.
 - **Sandbox KYC is relaxed on purpose.** Dojah's sandbox returns one fixed test identity for every number, so the name check is skipped when `DOJAH_BASE_URL` is the sandbox (production sends a mismatch to manual review). The global track doesn't yet collect a photo of the ID document; outside the sandbox that step goes to manual review.
 - **Monnify reserved accounts** need a verified BVN/NIN, so each user's collection account is created right after KYC.
 
