@@ -2,7 +2,29 @@
 
 PaySplit routes an incoming salary into savings wallets and transfers to other people, by rules the user sets, automatically every pay cycle. Built for the Talent Nation full-stack assessment.
 
-**Stack:** Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind v4 · Supabase (Postgres + Auth) · Monnify (NGN payments) · Dojah (KYC) · Resend (email) · Vercel + GitHub Actions (hosting, scheduler).
+**Live:** https://paysplit-78.vercel.app
+
+**Stack:** Next.js 16 (App Router, Server Actions) · TypeScript · Tailwind v4 · Supabase (Postgres + Auth) · Monnify (NGN payments) · PayPal (USD payments) · Dojah (KYC) · Resend (email) · Vercel + GitHub Actions (hosting, scheduler).
+
+## What runs against real sandboxes
+
+| Flow | Provider | Status on the live site |
+|---|---|---|
+| Sign up, log in, password reset | Supabase Auth | Working |
+| Nigerian KYC: NIN/BVN lookup + selfie match | Dojah sandbox | Working (selfie match confidence returned by Dojah) |
+| Global KYC: ID number + selfie liveness | Dojah sandbox (`/ml/liveness`) | Working |
+| NGN beneficiary name lookup | Monnify sandbox (v2 account validate) | Working |
+| NGN payouts | Monnify sandbox single transfer | Working up to Monnify's OTP step (see limitations) |
+| USD pay-in via pay link | PayPal sandbox Orders v2 (checkout + capture) | Working: a $2,500 sandbox payment captured and split 20% / 80% |
+| USD payouts | PayPal sandbox Payouts | Built and tested from the API; not yet exercised from the UI |
+| Emails | Resend | Working (sandbox sender `onboarding@resend.dev`) |
+
+"Simulate salary" on the dashboard (sandbox only) injects a pay-in through the same code path as a provider webhook, for demos where no real pay-in arrives.
+
+### Known limitations
+- **Monnify transfer OTP.** Monnify holds every disbursement at `PENDING_AUTHORIZATION` until a code emailed to the merchant is entered. Until Monnify switches this off for the account, held transfers show on Admin → "Transfers awaiting Monnify OTP", where the code can be entered (or resent). The waiver has been requested from Monnify's integration team.
+- **Sandbox KYC is relaxed on purpose.** Dojah's sandbox returns one fixed test identity for every number, so the name check is skipped when `DOJAH_BASE_URL` is the sandbox (production sends a mismatch to manual review). The global track doesn't yet collect a photo of the ID document; outside the sandbox that step goes to manual review.
+- **Monnify reserved accounts** need a verified BVN/NIN, so each user's collection account is created right after KYC.
 
 ## How it works
 
@@ -65,7 +87,8 @@ npm run lint && npm run typecheck && npm run build
 ## Deploying
 1. Vercel: import the repo, set the env vars from `.env.example`.
 2. Supabase Auth → URL config: site URL = your Vercel URL, redirect `https://<app>/auth/callback`.
-3. Monnify dashboard → webhook URL `https://<app>/api/webhooks/monnify`.
+3. Monnify dashboard → Developer → Webhooks: `https://<app>/api/webhooks/monnify` for **Transaction completion** and **Disbursement**.
+   PayPal developer dashboard → app → Webhooks: `https://<app>/api/webhooks/paypal` (events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.PAYOUTS-ITEM.*`), then set `PAYPAL_WEBHOOK_ID`.
 4. GitHub → Settings → Variables `APP_URL`, Secrets `CRON_SECRET` (enables the 15-minute scheduler).
 
 ## Layout
