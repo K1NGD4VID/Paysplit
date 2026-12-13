@@ -1,5 +1,5 @@
 "use client";
-import { Eye, EyeOff, X } from "lucide-react";
+import { Check, Eye, EyeOff, X } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { confirmEmailCode, requestPasswordReset, resendEmailCode, signIn, signUp, updatePassword, type FormState } from "@/app/actions/auth";
@@ -42,15 +42,37 @@ function F({ label, id, ...p }: { label: string; id: string } & React.ComponentP
   );
 }
 
-function Password({ id = "password", name = "password", label = "Password", autoComplete = "current-password", placeholder = "••••••" }) {
+/** Must match the server's rules in app/actions/auth.ts (`password`). */
+export const PASSWORD_RULES: { label: string; ok: (v: string) => boolean }[] = [
+  { label: "At least 8 characters", ok: (v) => v.length >= 8 && v.length <= 72 },
+  { label: "A letter", ok: (v) => /[A-Za-z]/.test(v) },
+  { label: "A number", ok: (v) => /\d/.test(v) },
+];
+
+function Password({ id = "password", name = "password", label = "Password", autoComplete = "current-password", placeholder = "••••••", rules = false }) {
   const [show, setShow] = useState(false);
+  const [value, setValue] = useState("");
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium leading-5 text-[#344054]">{label}</label>
       <div className="relative">
-        <input id={id} name={name} type={show ? "text" : "password"} required autoComplete={autoComplete} placeholder={placeholder} className={cx(inputCls, "pr-12")} />
+        <input id={id} name={name} type={show ? "text" : "password"} required autoComplete={autoComplete} placeholder={placeholder} value={value} onChange={(e) => setValue(e.target.value)}
+          aria-describedby={rules ? `${id}-rules` : undefined} className={cx(inputCls, "pr-12")} />
         <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-[14px] top-1/2 -translate-y-1/2 text-[#344054]">{show ? <EyeOff size={22} strokeWidth={1.6} /> : <Eye size={22} strokeWidth={1.6} />}</button>
       </div>
+      {rules && (
+        <ul id={`${id}-rules`} aria-live="polite" className="mt-1 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
+          {PASSWORD_RULES.map((r) => {
+            const ok = r.ok(value);
+            return (
+              <li key={r.label} className={cx("flex items-center gap-1.5 transition-colors", ok ? "text-success" : "text-[#667085]")}>
+                <span aria-hidden className={cx("grid h-4 w-4 place-items-center rounded-full border transition-colors", ok ? "border-success bg-success text-white" : "border-[#d0d5dd]")}>{ok && <Check size={11} strokeWidth={3} />}</span>
+                {r.label}<span className="sr-only">{ok ? " (met)" : " (not met)"}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -104,8 +126,7 @@ export function SignupForm() {
             <F label="Last Name" id="lastName" required autoComplete="family-name" placeholder="Enter last name" defaultValue={f?.lastName} />
           </div>
           <F label="Email" id="email" type="email" required autoComplete="email" placeholder="Enter your email" defaultValue={f?.email} />
-          <Password autoComplete="new-password" placeholder="Create a password" />
-          <p className="-mt-2 text-xs text-[#667085]">At least 8 characters with a letter and a number.</p>
+          <Password autoComplete="new-password" placeholder="Create a password" rules />
         </div>
         <Actions>
           <SubmitButton className={primary} pendingText="Creating account…">Confirm</SubmitButton>
@@ -249,7 +270,7 @@ export function ResetForm() {
         <Head title="Set a new password" sub="Choose a strong password you don't use elsewhere" close={false} />
         <div className="flex flex-col gap-4 px-6">
           <FormMessage state={state} />
-          <Password label="New password" autoComplete="new-password" />
+          <Password label="New password" autoComplete="new-password" rules />
           <Password id="confirm" name="confirm" label="Confirm password" autoComplete="new-password" />
         </div>
         <Actions>
