@@ -19,7 +19,7 @@ export default async function AccountDetails() {
       <MHeader title="Account Details" back="/settings" className="pb-[32px] pt-[17px]" />
       {/* Figma Account Details 6389:17534 */}
       {a ? (
-        <div className="flex flex-col">
+        <div className="flex flex-col leading-normal">
           <div className="flex flex-col gap-3 rounded-t-[16px] border-x border-t border-[#ebf6fe] px-3 py-[10px]" style={{ backgroundImage: "linear-gradient(183deg, #eaf6ff 27.5%, rgba(234,246,255,0) 98.9%), linear-gradient(#fff, #fff)" }}>
             <div className="flex items-center gap-[67px] text-[14px] text-[#171918]">{a.bank_name === "PayPal" ? "Your PayPal pay link" : "Account Number"}<MCopy text={a.bank_name === "PayPal" ? payLink : a.account_number} label={a.bank_name === "PayPal" ? "pay link" : "account number"} /></div>
             {a.bank_name === "PayPal"

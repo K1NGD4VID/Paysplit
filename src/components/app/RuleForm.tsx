@@ -1,6 +1,6 @@
 "use client";
 import { Calculator, CalendarDays, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
-import { Add, ArrowDown2, ArrowRight, People, Wallet } from "iconsax-reactjs";
+import { Add, ArrowDown2, ArrowRight2, People, Wallet } from "iconsax-reactjs";
 import { KebabMenu } from "@/components/mobile/Menus";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
@@ -78,7 +78,7 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
                           : <i aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ebf6fe] text-[12px] font-medium not-italic text-[#33a7f5]">{(o.name ?? o.label).slice(0, 1).toUpperCase()}</i>}
                         <span className="flex min-w-0 flex-col gap-1"><span className="truncate text-[14px] font-medium text-[#171918]">{o.name ?? o.label}</span>{o.sub && <span className="truncate text-[12px] text-[#9e9e9e]">{o.sub}</span>}</span>
                       </span>
-                      <ArrowRight size={18} color="#e4e4e4" className="shrink-0" />
+                      <ArrowRight2 size={18} color="#e5e5e5" className="shrink-0" />
                     </button>
                   </li>
                 ))}

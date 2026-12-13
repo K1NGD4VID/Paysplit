@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AddRuleButton, EditPaydayButton, PreviewSplitButton, RuleActions, type Preset } from "@/components/app/RuleForm";
 import { Alert, Badge, cx, Empty, PageHeader, Td, Th } from "@/components/ui";
 import { MEmpty } from "@/components/mobile/Mobile";
-import { ArrowRight } from "iconsax-reactjs";
+import { ArrowRight2 } from "iconsax-reactjs";
 import { nextRunDate } from "@/lib/core/cycle";
 import { formatBps, formatMoney } from "@/lib/core/money";
 import { requireUser } from "@/lib/server/auth";
@@ -89,7 +89,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
                       {(r.draft || !r.active || !kycOk) && <span className="text-[11px] text-[#9e9e9e]">{r.draft ? "Draft" : r.active ? "Starts after KYC" : "Paused"}</span>}
                     </span>
                   </span>
-                  <ArrowRight size={18} color="#e4e4e4" className="shrink-0" />
+                  <ArrowRight2 size={18} color="#e5e5e5" className="shrink-0" />
                 </Link>
               </li>
             ))}

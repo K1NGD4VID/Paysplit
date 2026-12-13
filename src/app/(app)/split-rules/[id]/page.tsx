@@ -29,14 +29,14 @@ export default async function RuleDetails({ params }: { params: Promise<{ id: st
   const actions = <RuleActions {...ruleProps} />;
   const destShort = r.dest_type === "wallet" ? (wallets.find((w) => w.id === r.wallet_id)?.name ?? "Archived wallet") : (bens.find((x) => x.id === r.beneficiary_id)?.name ?? "Removed beneficiary");
   const value = r.method === "fixed" ? formatMoney(Number(r.value), ccy) : formatBps(Number(r.value));
-  const row = (k: string, v: string) => <div key={k} className="flex items-center justify-between gap-4 text-[14px]"><dt className="shrink-0 text-[#8e8e8e]">{k}</dt><dd className="truncate text-right font-medium text-[#171918]">{v}</dd></div>;
+  const row = (k: string, v: string) => <div key={k} className="flex items-center justify-between gap-4 text-[14px] leading-normal"><dt className="shrink-0 text-[#8e8e8e]">{k}</dt><dd className="truncate text-right font-medium text-[#171918]">{v}</dd></div>;
   /* Figma Salary Rules- Details 6501:16077 */
   const card = (
     <div className="flex flex-col gap-[10px] rounded-[10px] bg-white p-[10px]">
       <div className="flex flex-col gap-3">
         <span className="w-fit rounded-[8px] border border-[#e4e4e4] bg-[#f9f9f9] px-3 py-[5px] text-[14px] text-black">{r.method === "fixed" ? "Fixed Amount" : "Percentage"}</span>
         <div className="flex flex-wrap items-center gap-[6px]">
-          <p className="font-[family-name:var(--font-greet)] text-[30px] font-bold text-[#171918]">{formatMoney(thisMonth, ccy)}</p>
+          <p className="font-[family-name:var(--font-greet)] text-[30px] font-bold leading-normal text-[#171918]">{formatMoney(thisMonth, ccy)}</p>
           <span className="flex h-[21px] items-center rounded-[20px] bg-[#eef5f0] px-[6px] text-[12px] font-medium leading-[1.4] text-[#589e67]">Allocated this month</span>
         </div>
       </div>

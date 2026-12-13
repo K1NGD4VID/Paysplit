@@ -143,7 +143,7 @@ export function AppHeader({ name, fullName, email, kyc, account, notifications, 
       </nav>
     ) : (
       <nav aria-label="Primary mobile" className="no-print fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(18px,env(safe-area-inset-bottom))] md:hidden">
-        <ul className="flex w-full max-w-[358px] items-center justify-between rounded-[40px] bg-[#f7f7f7]/70 p-2 drop-shadow-[0_0_0.5px_#00000040] backdrop-blur-xl">
+        <ul className="flex w-full max-w-[358px] items-center justify-between rounded-[40px] bg-[#f3f3f3]/95 p-2 drop-shadow-[0_0_0.5px_#00000040] backdrop-blur-xl">
           {tabs.map(({ href, label, I }) => {
             const active = href === "/dashboard" ? path === href : path.startsWith(href);
             return (

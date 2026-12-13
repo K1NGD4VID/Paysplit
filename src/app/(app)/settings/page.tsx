@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { ArrowRight, ArrowRight2, Bank, DocumentDownload, DocumentText, Logout as LogoutIcon, Notification, PasswordCheck } from "iconsax-reactjs";
+import { ArrowRight2, Bank, DocumentDownload, DocumentText, Logout as LogoutIcon, Notification, PasswordCheck } from "iconsax-reactjs";
 import { Fragment, type ReactNode } from "react";
 import { MCopy } from "@/components/mobile/Menus";
 import { signOut } from "@/app/actions/auth";
@@ -45,7 +45,7 @@ export default async function Settings() {
               <span aria-hidden className="grid size-[50px] shrink-0 place-items-center rounded-full bg-[#33a7f5] text-[20px] font-medium text-white">{(me.first_name[0] ?? "U").toUpperCase()}{(me.last_name[0] ?? "").toUpperCase()}</span>
               <span className="flex min-w-0 flex-col gap-1 text-[14px]"><span className="truncate font-medium text-black">{me.first_name} {me.last_name}</span><span className="truncate leading-[1.45] text-[#888]">@{me.email.split("@")[0]}</span></span>
             </span>
-            <ArrowRight size={24} color="#e4e4e4" className="shrink-0" />
+            <ArrowRight2 size={24} color="#e5e5e5" className="shrink-0" />
           </Link>
           <div className="flex items-center gap-[10px] text-[14px] leading-[1.45]"><span className="text-[#888]">Account ID:</span><span className="flex items-center gap-[7px] text-black">{accountId}<MCopy text={accountId} label="account ID" /></span></div>
         </div>

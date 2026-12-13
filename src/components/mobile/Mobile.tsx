@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { Airplane, ArrowRight, Briefcase, Health, Home2, Moneys, Refresh, Send2, Teacher, Wallet } from "iconsax-reactjs";
+import { Airplane, ArrowRight, Briefcase, Health, Home2, Moneys, Refresh, Send2, Teacher, Wallet, ArrowRight2 } from "iconsax-reactjs";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx, statusLabel } from "@/components/ui";
@@ -213,7 +213,7 @@ export function MBenRow({ href, name, bank, next }: { href: string; name: string
         <span className="flex min-w-0 flex-col gap-1"><span className="truncate text-[14px] font-medium text-[#171918]">{name}</span><span className="truncate text-[12px] text-[#9e9e9e]">{bank}</span></span>
         <span className="flex shrink-0 flex-col items-end gap-2"><span className="text-[14px] font-medium text-[#c65948]">Next Split</span><span className="inline-flex h-[21px] items-center rounded-[20px] bg-[#eef5f0] px-[6px] text-[12px] font-medium leading-[1.4] text-[#589e67]">{next}</span></span>
       </span>
-      <ArrowRight size={18} color="#e4e4e4" className="shrink-0" />
+      <ArrowRight2 size={18} color="#e5e5e5" className="shrink-0" />
     </Link>
   );
 }
