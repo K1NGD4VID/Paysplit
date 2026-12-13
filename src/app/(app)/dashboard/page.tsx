@@ -75,7 +75,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </Link>
         )}
       </section>
-      <div className="-mt-20 flex snap-x snap-mandatory gap-[15px] overflow-x-auto px-[27px] pb-3 [scrollbar-width:none]" aria-label="Balances">
+      <div className="relative z-10 -mt-20 flex snap-x snap-mandatory gap-[15px] overflow-x-auto px-[27px] pb-3 [scrollbar-width:none]" aria-label="Balances">
         <div className={cx(mCard, "bg-white")}>
           <p className="text-[14px] text-[#171918]">Salary Account Balance</p>
           <p className="mt-5 font-[family-name:var(--font-greet)] text-[32px] font-bold leading-none"><Masked value={formatMoney(d.main.main, ccy)} /></p>
