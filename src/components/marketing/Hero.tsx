@@ -1,8 +1,6 @@
-import { ArrowRight } from "lucide-react";
 import { Arimo, Poppins } from "next/font/google";
 import Image from "next/image";
-import Link from "next/link";
-import { LogoMark } from "@/components/Logo";
+import { MarketingNav } from "./MarketingNav";
 
 const arimo = Arimo({ subsets: ["latin"], weight: "400", variable: "--font-arimo" });
 const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-poppins" });
@@ -47,17 +45,9 @@ function Artboard() {
 export function Hero() {
   return (
     <div className={`${arimo.variable} ${poppins.variable} isolate flex flex-col`} style={{ backgroundImage: coverBg }}>
-      {/* Top bar: centred brand lockup (sticky while the cover is on screen) */}
-      <header className="sticky top-0 z-[2] flex w-full items-center justify-center px-6 py-[21px] sm:px-[50px]">
-        <Link href="/" className="flex w-[240px] items-center justify-center gap-[9px]" aria-label="Paysplit home">
-          <LogoMark className="h-[30px] w-[30px]" />
-          <span className="text-[16px] font-medium text-white">Paysplit</span>
-        </Link>
-        <nav aria-label="Account" className="absolute right-6 flex items-center gap-5 text-[14px] text-white/80 sm:right-[50px]">
-          <Link href="/login" className="hidden hover:text-white sm:block">Log in</Link>
-          <Link href="/signup" className="inline-flex items-center gap-1.5 hover:text-white max-[359px]:hidden">Get started <ArrowRight size={14} /></Link>
-        </nav>
-      </header>
+      <MarketingNav />
+      {/* space for the fixed top bar (72px, as in the design) so the hero sits exactly where it does in Figma */}
+      <div aria-hidden className="h-[72px] shrink-0" />
 
       {/* The section is a size container capped at 1440px. From lg up, every hero measurement is the design's
           pixel value in container units (n/14.4 cqw), so at 1440 it's pixel-exact and below that it scales as one piece. */}

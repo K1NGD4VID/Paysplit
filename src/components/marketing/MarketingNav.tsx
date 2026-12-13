@@ -1,0 +1,32 @@
+"use client";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { LogoMark } from "@/components/Logo";
+import { cx } from "@/components/ui";
+
+/** Fixed top bar: transparent over the hero, solid once the page scrolls so it never sits on top of content. */
+export function MarketingNav() {
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  return (
+    <header className={cx(
+      "fixed inset-x-0 top-0 z-30 flex h-[72px] items-center justify-between px-4 sm:justify-center transition-[background-color,box-shadow,backdrop-filter] duration-200 sm:px-[50px]",
+      solid ? "bg-[#0b0b0b]/90 shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur-md" : "bg-transparent",
+    )}>
+      <Link href="/" className="flex items-center justify-center gap-[9px] sm:w-[240px]" aria-label="Paysplit home">
+        <LogoMark className="h-[30px] w-[30px]" />
+        <span className="text-[16px] font-medium text-white">Paysplit</span>
+      </Link>
+      <nav aria-label="Account" className="flex items-center gap-4 sm:absolute sm:right-[50px] sm:gap-6">
+        <Link href="/login" className="flex items-center gap-2 text-[14px] text-white hover:text-white/80 sm:text-[15px]">Login <ArrowRight size={16} className="hidden sm:block" /></Link>
+        <Link href="/signup" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-500 px-4 text-[14px] font-medium text-white hover:bg-brand-600 sm:h-12 sm:px-5 sm:text-[15px]">Get Started <ArrowRight size={16} /></Link>
+      </nav>
+    </header>
+  );
+}
