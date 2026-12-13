@@ -14,7 +14,7 @@ export function AccountSetupCard(p: Props) {
       <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 rounded-[16px] border border-[#d6edfd] bg-[linear-gradient(180deg,#f3faff,#fff)] p-3 text-left">
         <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-500"><ShieldCheck size={18} /></span>
         <span className="flex-1"><b className="block text-[14px] font-semibold text-brand-500">Complete Onboarding</b>
-          <span className="text-[12px] text-[#171918]">Verify your account to unlock splitting and get a dedicated account number</span></span>
+          <span className="text-[12px] text-[#171918]">{p.kycDone ? "Finish your setup checklist: salary details and your first split rule" : "Verify your account to unlock splitting and get a dedicated account number"}</span></span>
         <ChevronRight size={18} className="shrink-0 text-brand-500" />
       </button>
       <AccountSetupModal {...p} open={open} onClose={() => setOpen(false)} />
