@@ -16,15 +16,15 @@ export function MarketingNav() {
   }, []);
   return (
     <header className={cx(
-      "fixed inset-x-0 top-0 z-30 flex h-[72px] items-center justify-between px-4 sm:justify-center transition-[background-color,box-shadow,backdrop-filter] duration-200 sm:px-[50px]",
-      solid ? "bg-[#0b0b0b]/90 shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur-md" : "bg-transparent",
+      "fixed inset-x-0 top-0 z-30 flex h-[72px] items-center justify-between px-4 sm:justify-center transition-[background-color,box-shadow] duration-200 sm:px-[50px]",
+      solid ? "bg-white shadow-[0_1px_0_rgba(15,50,74,.08),0_4px_16px_rgba(15,50,74,.06)]" : "bg-transparent",
     )}>
       <Link href="/" className="flex items-center justify-center gap-[9px] sm:w-[240px]" aria-label="Paysplit home">
         <LogoMark className="h-[30px] w-[30px]" />
-        <span className="text-[16px] font-medium text-white">Paysplit</span>
+        <span className={cx("text-[16px] font-medium transition-colors", solid ? "text-ink-850" : "text-white")}>Paysplit</span>
       </Link>
       <nav aria-label="Account" className="flex items-center gap-4 sm:absolute sm:right-[50px] sm:gap-6">
-        <Link href="/login" className="flex items-center gap-2 text-[14px] text-white hover:text-white/80 sm:text-[15px]">Login <ArrowRight size={16} className="hidden sm:block" /></Link>
+        <Link href="/login" className={cx("flex items-center gap-2 text-[14px] transition-colors sm:text-[15px]", solid ? "text-ink-850 hover:text-brand-600" : "text-white hover:text-white/80")}>Login <ArrowRight size={16} className="hidden sm:block" /></Link>
         <Link href="/signup" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-500 px-4 text-[14px] font-medium text-white hover:bg-brand-600 sm:h-12 sm:px-5 sm:text-[15px]">Get Started <ArrowRight size={16} /></Link>
       </nav>
     </header>
