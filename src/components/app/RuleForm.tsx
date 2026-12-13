@@ -12,7 +12,7 @@ export type DestOpt = { id: string; label: string };
 export type RuleRow = { id: string; name: string; priority: number; dest_type: "wallet" | "beneficiary"; wallet_id: string | null; beneficiary_id: string | null; method: "fixed" | "percent"; value: number; active: boolean; draft?: boolean };
 export type Preset = { destType: "wallet" | "beneficiary"; destId: string };
 
-export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 10, currency = "NGN", preset }: { rule?: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; onDone: () => void; nextPriority?: number; currency?: "NGN" | "USD"; preset?: Preset }) {
+export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 10, currency = "NGN", preset, kycApproved = false }: { rule?: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; onDone: () => void; nextPriority?: number; currency?: "NGN" | "USD"; preset?: Preset; kycApproved?: boolean }) {
   const sym = currency === "USD" ? "$" : "₦";
   const [state, action] = useActionState(saveRule, undefined);
   const [dest, setDest] = useState<"wallet" | "beneficiary">(rule?.dest_type ?? preset?.destType ?? (wallets.length ? "wallet" : "beneficiary"));
@@ -59,13 +59,20 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
         <Input id="r-val" name="value" required inputMode="decimal" key={method}
           defaultValue={rule && rule.method === method ? String(method === "fixed" ? rule.value / 100 : rule.value / 100) : ""} placeholder={method === "fixed" ? (currency === "USD" ? "e.g $300" : "e.g ₦30,000") : "e.g 10"} />
       </div>
-      {!rule && <p className="-mt-2 text-xs text-ink-600">New rules are saved as a draft. Activate them from Split Rules once your identity is verified.</p>}
-      <SubmitButton size="lg" className="w-full" disabled={!opts.length}>{rule ? "Save changes" : "Save Draft"}</SubmitButton>
+      {rule ? <SubmitButton size="lg" className="w-full" disabled={!opts.length}>Save changes</SubmitButton> : (
+        <>
+          <p className="-mt-2 text-xs text-ink-600">{kycApproved ? "Create the rule to start splitting from your next pay-in, or save it as a draft and activate it later." : "You can save this as a draft now. Creating an active rule unlocks once your identity is verified."}</p>
+          <ButtonRow className="mt-0">
+            <SubmitButton variant="ghost" size="lg" disabled={!opts.length}>Save Draft</SubmitButton>
+            <SubmitButton size="lg" name="then" value="activate" disabled={!opts.length || !kycApproved} title={kycApproved ? undefined : "Complete KYC to activate rules"}>Create Rule</SubmitButton>
+          </ButtonRow>
+        </>
+      )}
     </form>
   );
 }
 
-export function AddRuleButton(p: { wallets: DestOpt[]; beneficiaries: DestOpt[]; nextPriority: number; currency?: "NGN" | "USD"; preset?: Preset }) {
+export function AddRuleButton(p: { wallets: DestOpt[]; beneficiaries: DestOpt[]; nextPriority: number; currency?: "NGN" | "USD"; preset?: Preset; kycApproved?: boolean }) {
   // Opened automatically after "Save & Create Rule" on a wallet or beneficiary form (?newRule=wallet:<id>).
   const [open, setOpen] = useState(!!p.preset);
   const router = useRouter();

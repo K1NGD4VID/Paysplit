@@ -270,6 +270,11 @@ export async function saveRule(_: FormState, fd: FormData): Promise<FormState> {
     // New rules start as drafts; only rules that will actually run are checked against the active set.
     const willRun = !!current?.active;
     const others = all.filter((r) => r.active && r.id !== v.id);
+    if (!v.id && fd.get("then") === "activate") {
+      if (me.kyc_status !== "approved") return { error: "Complete identity and liveness checks before activating a split rule, or save it as a draft." };
+      const check = validateRuleSet([...others.map((r) => ({ method: r.method, value: Number(r.value) })), { method: v.method, value }], me.monthly_salary_minor);
+      if (!check.ok) return { error: check.errors.join(" ") };
+    }
     if (willRun) {
       const check = validateRuleSet([...others.map((r) => ({ method: r.method, value: Number(r.value) })), { method: v.method, value }], me.monthly_salary_minor);
       if (!check.ok) return { error: check.errors.join(" ") };
@@ -281,8 +286,14 @@ export async function saveRule(_: FormState, fd: FormData): Promise<FormState> {
     } else {
       const r = must(await db().from("split_rules").insert({ ...row, user_id: me.id, active: false, draft: true }).select("id").single(), "rule");
       await audit(me.id, "rule.create", "split_rule", r.id, row);
+      if (fd.get("then") === "activate") {
+        // "Create Rule": save, then activate straight away (same checks as the Activate button).
+        const a = await activateRule(r.id);
+        if (a?.error) { revalidatePath("/", "layout"); return { error: `Saved as a draft but not activated: ${a.error}` }; }
+        return { ok: "Rule created and active" };
+      }
       revalidatePath("/", "layout");
-      return { ok: "Saved as draft. Activate it when you're ready.", id: r.id };
+      return { ok: "Saved as draft. Activate it when you're ready." };
     }
     revalidatePath("/", "layout");
     return { ok: "Rule saved" };

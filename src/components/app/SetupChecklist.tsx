@@ -102,7 +102,7 @@ export function SetupChecklist(p: {
         )) : (
           <div className="flex flex-col gap-4">
             <h2 className="font-medium">Create your first split rule</h2>
-            <RuleForm wallets={p.wallets} beneficiaries={p.beneficiaries} currency={p.currency} onDone={() => router.refresh()} />
+            <RuleForm wallets={p.wallets} beneficiaries={p.beneficiaries} currency={p.currency} kycApproved={p.kycApproved} onDone={() => router.refresh()} />
             <Button variant="ghost" onClick={() => setStep(2)}>Back</Button>
           </div>
         ))}
