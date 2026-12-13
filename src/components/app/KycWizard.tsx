@@ -3,7 +3,7 @@ import { Camera, Check, ChevronLeft, ChevronRight, RotateCcw, Upload, UploadClou
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { saveProfileBasics, startStripeIdentity, submitIdentity, submitLiveness } from "@/app/actions/app";
+import { saveProfileBasics, submitIdentity, submitLiveness } from "@/app/actions/app";
 import { Alert, Button, ButtonLink, cx, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 
@@ -11,15 +11,12 @@ type Step = 1 | 2 | 3 | 4 | 5; // 5 = identity under manual review
 const STEPS = ["Profile Basics", "Identity Verification", "Biometrics Liveness"];
 const HELP = ["We'll use this number for verification and messages about your account.", "Your ID number is checked against the national registry. We only keep the last 4 digits.", "Take a quick selfie in good light. We match it to your ID photo to confirm it's really you."];
 
-const STRIPE_STEPS = ["Profile Basics", "Document & Selfie"];
-const STRIPE_HELP = [HELP[0], "Photograph your passport, ID card or driving licence, then take a live selfie. Stripe checks both; we never see or store the images."];
 
-export function KycWizard({ initialStep, country, phone, status, stripe = false, stripeLast }: { initialStep: Step; country: string; phone: string; status: string; stripe?: boolean; stripeLast?: { status: string; reason?: string } }) {
+export function KycWizard({ initialStep, country, phone, status }: { initialStep: Step; country: string; phone: string; status: string }) {
   const [step, setStep] = useState<Step>(initialStep);
-  // Stripe's hosted flow is only for the global track; the country is chosen on step 1, so track it here.
+  // the country is chosen on step 1 and preselects the verification region on step 2
   const [c, setCountry] = useState(country);
-  const useStripe = stripe && c !== "NG";
-  const steps = useStripe ? STRIPE_STEPS : STEPS, help = useStripe ? STRIPE_HELP : HELP;
+  const steps = STEPS, help = HELP;
   const router = useRouter();
   const done = (s: Step) => { setStep(s); router.refresh(); };
   return (
@@ -46,13 +43,13 @@ export function KycWizard({ initialStep, country, phone, status, stripe = false,
         </div>
         <div className="min-h-[460px] rounded-xl border border-ink-100 bg-white p-6 sm:p-12">
           {step === 1 && <Basics country={country} phone={phone} onDone={(nc) => { setCountry(nc); done(2); }} />}
-          {step === 2 && <Identity country={c} rejected={status === "rejected" && !stripeLast} stripe={stripe} stripeLast={stripeLast} onDone={() => done(3)} />}
+          {step === 2 && <Identity country={c} rejected={status === "rejected"} onDone={() => done(3)} />}
           {step === 3 && <Liveness onDone={(st) => done(st === "in_review" ? 5 : 4)} />}
           {step === 5 && (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-[#FFF4E8] text-warning"><Check size={32} /></span>
               <h2 className="mt-6 text-2xl">We&apos;re reviewing your details</h2>
-              <p className="mt-2 max-w-sm text-ink-700">{useStripe ? "Stripe is still checking your document. This usually takes a minute or two; refresh this page to see the result. You can set up rules meanwhile; transfers start once you're approved." : <>Your selfie passed, but the name on your ID doesn&apos;t exactly match your profile. Our team will review it shortly. You can set up rules meanwhile; transfers start once you&apos;re approved.</>}</p>
+              <p className="mt-2 max-w-sm text-ink-700">Your selfie passed, but your ID needs a quick manual check (for example, the name doesn&apos;t exactly match your profile). Our team will review it shortly. You can set up rules meanwhile; transfers start once you&apos;re approved.</p>
               <ButtonLink href="/onboarding" className="mt-8" size="lg">Set up salary partitions</ButtonLink>
             </div>
           )}
@@ -101,7 +98,7 @@ function Basics({ country, phone, onDone }: { country: string; phone: string; on
 }
 
 /** Figma "Select Verification Region" (6517:12778): Nigeria Identity (BVN/NIN) or International ID (passport / driving licence upload). */
-function Identity({ country, rejected, stripe, stripeLast, onDone }: { country: string; rejected: boolean; stripe: boolean; stripeLast?: { status: string; reason?: string }; onDone: () => void }) {
+function Identity({ country, rejected, onDone }: { country: string; rejected: boolean; onDone: () => void }) {
   const [state, action] = useActionState(submitIdentity, undefined);
   useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
   const [region, setRegion] = useState<"NG" | "INTL">(country === "NG" ? "NG" : "INTL");
@@ -120,16 +117,13 @@ function Identity({ country, rejected, stripe, stripeLast, onDone }: { country: 
     // keep the real <input type=file> in sync so the server action receives the dropped file too
     if (input.current) { const dt = new DataTransfer(); dt.items.add(f); input.current.files = dt.files; }
   };
-  const [stripeState, stripeAction] = useActionState(startStripeIdentity, undefined);
-  const viaStripe = region === "INTL" && stripe;
   return (
-    <form action={viaStripe ? stripeAction : action} className="flex h-full flex-col">
+    <form action={action} className="flex h-full flex-col">
       <h2 className="text-[28px] font-medium text-[#171918]">Select Verification Region</h2>
       <p className="mt-1 text-lg leading-[25px] text-[#475467]">Provide government identification credentials corresponding to your country.</p>
       <div className="mt-[43px] flex flex-col gap-6">
         {rejected && !state && <Alert tone="error">Your last attempt was not approved. Check your details and try again.</Alert>}
-        {viaStripe && stripeLast?.status === "rejected" && !stripeState && <Alert tone="error">{stripeLast.reason ? `Your last attempt wasn't approved: ${stripeLast.reason}` : "Your last attempt wasn't approved."} You can try again.</Alert>}
-        <FormMessage state={viaStripe ? (stripeState?.error ? stripeState : undefined) : state?.error ? state : undefined} />
+        <FormMessage state={state?.error ? state : undefined} />
         <input type="hidden" name="region" value={region} />
         <div role="radiogroup" aria-label="Verification region" className="grid gap-2.5 sm:grid-cols-2">
           {([["NG", "Nigeria Identity", "BVN + NIN"], ["INTL", "International ID", "Passport / Driver's License"]] as const).map(([v, t, sub]) => (
@@ -151,11 +145,6 @@ function Identity({ country, rejected, stripe, stripeLast, onDone }: { country: 
               <Input id="idNumber" name="idNumber" required inputMode="numeric" autoComplete="off" maxLength={11} aria-label={`${ngType} number`} placeholder={`Enter your 11-digit ${ngType}`} className="h-[60px] rounded-[12px] border-[#e4e7ec]" />
               <p className="mt-1.5 text-xs text-[#475467]">Sandbox test IDs: NIN 70123456789, BVN 22222222222. We only keep the last 4 digits.</p>
             </div>
-          ) : viaStripe ? (
-            <div className="mt-1.5 flex flex-col items-center gap-3 rounded-[12px] border border-[#e4e7ec] bg-white px-6 py-5 text-center">
-              <span className="grid h-10 w-10 place-items-center rounded-full border-[6px] border-[#f9fafb] bg-[#f2f4f7] text-[#475467]"><Camera size={18} /></span>
-              <p className="text-sm text-[#475467]"><span className="font-semibold text-[#202d62]">Verified by Stripe.</span> Next, you&apos;ll photograph your {docType === "PASSPORT" ? "passport" : "driver’s license"} and take a live selfie on Stripe. It takes about two minutes, then you come straight back here.</p>
-            </div>
           ) : (
             <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
               className={cx("mt-1.5 flex cursor-pointer flex-col items-center gap-3 rounded-[12px] border bg-white px-6 py-4 text-center", drag ? "border-brand-500 bg-brand-50" : "border-[#e4e7ec]")}>
@@ -172,7 +161,7 @@ function Identity({ country, rejected, stripe, stripeLast, onDone }: { country: 
         </div>
         <label className="flex items-start gap-2 text-sm text-ink-800"><input type="checkbox" required className="mt-0.5 h-4 w-4 accent-brand-500" />I consent to PaySplit verifying my identity with a licensed provider.</label>
       </div>
-      <SubmitButton className="mt-12 h-[60px] w-full rounded-[12px] text-base" disabled={region === "INTL" && !viaStripe && !file} pendingText={viaStripe ? "Opening Stripe…" : "Verifying…"}>{viaStripe ? "Continue to Stripe" : "Submit for verification"}</SubmitButton>
+      <SubmitButton className="mt-12 h-[60px] w-full rounded-[12px] text-base" disabled={region === "INTL" && !file} pendingText="Verifying…">Submit for verification</SubmitButton>
     </form>
   );
 }
