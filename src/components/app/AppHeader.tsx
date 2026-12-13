@@ -1,5 +1,5 @@
 "use client";
-import { Bell, LogOut, Search, Settings, ShieldCheck, User } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bell, Copy, History, Home, LogOut, Search, Settings, ShieldCheck, Split, User, WalletMinimal } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -13,6 +13,16 @@ const userNav = [
   { href: "/dashboard", label: "Dashboard" }, { href: "/transactions", label: "Transactions" },
   { href: "/destinations", label: "Destination" }, { href: "/split-rules", label: "Split Rules" },
 ];
+const tabs = [
+  { href: "/dashboard", label: "Home", I: Home }, { href: "/transactions", label: "History", I: History },
+  { href: "/destinations", label: "Destination", I: WalletMinimal }, { href: "/split-rules", label: "Split Rules", I: Split },
+];
+const sections = [
+  { href: "/dashboard", label: "Dashboard" }, { href: "/transactions", label: "Transactions" }, { href: "/destinations", label: "Wallets" },
+  { href: "/destinations?tab=beneficiaries", label: "Beneficiaries" }, { href: "/split-rules", label: "Split Rules" }, { href: "/analytics", label: "Analytics" },
+  { href: "/settings", label: "Settings" }, { href: "/kyc", label: "Verification" },
+];
+type Account = { account_number: string; account_name: string; bank_name: string } | null;
 const adminNav = [{ href: "/admin", label: "Overview" }, { href: "/admin/users", label: "Manage Users" }, { href: "/admin/settings", label: "Settings" }];
 
 function useClickAway(onAway: () => void) {
@@ -26,7 +36,7 @@ function useClickAway(onAway: () => void) {
   return ref;
 }
 
-export function AppHeader({ name, notifications, isAdmin, admin = false }: { name: string; notifications: N[]; isAdmin: boolean; admin?: boolean }) {
+export function AppHeader({ name, fullName, email, kyc, account, notifications, isAdmin, admin = false }: { name: string; fullName?: string; email?: string; kyc?: string; account?: Account; notifications: N[]; isAdmin: boolean; admin?: boolean }) {
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState<"n" | "p" | "s" | null>(null);
@@ -35,6 +45,9 @@ export function AppHeader({ name, notifications, isAdmin, admin = false }: { nam
   const ref = useClickAway(() => setOpen(null));
   const unread = notifications.filter((n) => !n.read_at).length;
   const nav = admin ? adminNav : userNav;
+  const [copied, setCopied] = useState(false);
+  const matches = sections.filter((x) => !q.trim() || x.label.toLowerCase().includes(q.trim().toLowerCase()));
+  const go = (href: string) => { setOpen(null); setQ(""); router.push(href); };
   return (
     <header className="sticky top-0 z-30 border-b border-ink-100 bg-white/95 backdrop-blur no-print">
       <div ref={ref} className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-9">
@@ -53,7 +66,7 @@ export function AppHeader({ name, notifications, isAdmin, admin = false }: { nam
           </ul>
         </nav>
         <div className="relative flex items-center gap-3">
-          <button aria-label="Search transactions" onClick={() => setOpen(open === "s" ? null : "s")} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-100 hover:bg-ink-50"><Search size={18} /></button>
+          <button aria-label="Search" aria-expanded={open === "s"} onClick={() => setOpen(open === "s" ? null : "s")} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-100 hover:bg-ink-50"><Search size={18} /></button>
           <button aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={open === "n"} onClick={() => { setOpen(open === "n" ? null : "n"); if (unread) start(() => markNotificationsRead()); }}
             className="relative grid h-10 w-10 place-items-center rounded-xl border border-ink-100 hover:bg-ink-50">
             <Bell size={18} />{unread > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger" />}
@@ -63,9 +76,16 @@ export function AppHeader({ name, notifications, isAdmin, admin = false }: { nam
             <span className="max-w-24 truncate">{name}</span>
           </button>
           {open === "s" && (
-            <form role="search" className="absolute right-0 top-12 w-80 rounded-2xl border border-ink-100 bg-white p-3 shadow-xl" onSubmit={(e) => { e.preventDefault(); setOpen(null); router.push(`/transactions?q=${encodeURIComponent(q)}`); }}>
-              <label htmlFor="global-search" className="sr-only">Search transactions</label>
-              <input id="global-search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search reference, destination…" className="h-11 w-full rounded-xl border border-ink-150 px-3 text-sm" />
+            <form role="search" className="absolute right-0 top-12 w-80 max-w-[90vw] rounded-2xl border border-ink-100 bg-white p-3 shadow-xl" onSubmit={(e) => { e.preventDefault(); if (!admin && q.trim() && matches.length === 1 && matches[0].label.toLowerCase() === q.trim().toLowerCase()) go(matches[0].href); else go(`/transactions?q=${encodeURIComponent(q)}`); }}>
+              <label htmlFor="global-search" className="sr-only">Search sections or transactions</label>
+              <input id="global-search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Jump to a page or search transactions" className="h-11 w-full rounded-[12px] border border-[#D0D5DD] px-3 text-sm" />
+              {!admin && matches.length > 0 && (
+                <>
+                  <p className="mt-3 px-1 text-xs font-medium text-ink-600">Go to</p>
+                  <ul className="mt-1">{matches.map((x) => <li key={x.href}><button type="button" onClick={() => go(x.href)} className="flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-sm hover:bg-ink-50">{x.label}<ArrowRight size={14} className="text-ink-500" /></button></li>)}</ul>
+                </>
+              )}
+              {q.trim() && <button type="submit" className="mt-2 flex w-full items-center gap-2 rounded-lg bg-brand-50 px-2 py-2 text-left text-sm text-brand-700"><Search size={14} />Search transactions for “{q.trim()}”</button>}
             </form>
           )}
           {open === "n" && (
@@ -83,19 +103,54 @@ export function AppHeader({ name, notifications, isAdmin, admin = false }: { nam
             </div>
           )}
           {open === "p" && (
-            <div className="absolute right-0 top-12 w-56 rounded-2xl border border-ink-100 bg-white p-2 shadow-xl">
-              <Link href="/settings" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-ink-50" onClick={() => setOpen(null)}><User size={16} />Profile & Settings</Link>
-              <Link href="/kyc" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-ink-50" onClick={() => setOpen(null)}><ShieldCheck size={16} />Verification</Link>
-              <Link href="/analytics" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-ink-50" onClick={() => setOpen(null)}><Settings size={16} />Analytics</Link>
-              {isAdmin && <Link href={admin ? "/dashboard" : "/admin"} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-ink-50" onClick={() => setOpen(null)}><ShieldCheck size={16} />{admin ? "User app" : "Admin console"}</Link>}
-              <form action={signOut}><button className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-ink-50"><LogOut size={16} />Sign out</button></form>
+            <div className="absolute right-0 top-12 w-80 max-w-[90vw] rounded-[20px] border border-ink-100 bg-white p-2 shadow-xl">
+              <div className="card-glow rounded-2xl p-4">
+                <div className="flex items-center gap-3">
+                  <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-850 text-sm text-white">{name.slice(0, 1).toUpperCase()}</span>
+                  <span className="min-w-0"><b className="block truncate font-semibold text-ink-850">{fullName ?? name}</b>
+                    <span className="flex items-center gap-1 text-xs text-success"><BadgeCheck size={13} />Email verified{kyc === "approved" && " · ID verified"}</span></span>
+                </div>
+                {!admin && (account ? (
+                  <dl className="mt-4 grid gap-2 text-sm">
+                    <div className="flex items-center justify-between gap-2"><dt className="text-ink-600">Salary account</dt>
+                      <dd className="flex items-center gap-1 font-semibold">{account.account_number}
+                        <button type="button" aria-label="Copy account number" onClick={() => { navigator.clipboard?.writeText(account.account_number); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="rounded p-1 text-ink-600 hover:bg-white"><Copy size={13} /></button>
+                        {copied && <span role="status" className="text-xs font-normal text-success">Copied</span>}</dd></div>
+                    <div className="flex justify-between gap-2"><dt className="text-ink-600">Account name</dt><dd className="truncate text-right">{account.account_name}</dd></div>
+                    <div className="flex justify-between gap-2"><dt className="text-ink-600">Bank</dt><dd className="text-right">{account.bank_name}</dd></div>
+                  </dl>
+                ) : <p className="mt-3 text-xs text-ink-700">Your salary account opens after identity verification. <Link href="/kyc" className="text-brand-500 underline" onClick={() => setOpen(null)}>Complete KYC</Link></p>)}
+                {email && <p className="mt-3 truncate text-xs text-ink-600">{email}</p>}
+              </div>
+              <div className="mt-2 flex flex-col">
+                <Link href="/analytics" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-ink-50" onClick={() => setOpen(null)}><Settings size={16} />Analytics</Link>
+                {isAdmin && <Link href={admin ? "/dashboard" : "/admin"} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-ink-50" onClick={() => setOpen(null)}><ShieldCheck size={16} />{admin ? "User app" : "Admin console"}</Link>}
+              </div>
+              <div className="mt-1 grid grid-cols-2 gap-2 border-t border-ink-100 pt-2">
+                <form action={signOut}><button className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] border border-ink-100 text-sm text-danger hover:bg-[#FFEBEB]"><LogOut size={16} />Log Out</button></form>
+                <Link href="/settings" onClick={() => setOpen(null)} className="flex h-11 items-center justify-center gap-2 rounded-[12px] bg-brand-500 text-sm font-medium text-white hover:bg-brand-600"><User size={16} />View Profile</Link>
+              </div>
             </div>
           )}
         </div>
       </div>
-      <nav aria-label="Primary mobile" className="flex overflow-x-auto border-t border-ink-100 md:hidden">
-        {nav.map((n) => <Link key={n.href} href={n.href} className={cx("whitespace-nowrap px-4 py-3 text-sm", path.startsWith(n.href) ? "font-semibold text-brand-600" : "text-ink-700")}>{n.label}</Link>)}
-      </nav>
+      {admin ? (
+        <nav aria-label="Primary mobile" className="flex overflow-x-auto border-t border-ink-100 md:hidden">
+          {nav.map((n) => <Link key={n.href} href={n.href} className={cx("whitespace-nowrap px-4 py-3 text-sm", path.startsWith(n.href) ? "font-semibold text-brand-600" : "text-ink-700")}>{n.label}</Link>)}
+        </nav>
+      ) : (
+        <nav aria-label="Primary mobile" className="fixed inset-x-3 bottom-3 z-40 rounded-[20px] border border-white/10 bg-[#0F1A22]/95 p-1.5 shadow-[0_12px_32px_rgba(0,0,0,.28)] backdrop-blur md:hidden" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
+          <ul className="grid grid-cols-4">
+            {tabs.map(({ href, label, I }) => {
+              const active = href === "/dashboard" ? path === href : path.startsWith(href);
+              return (
+                <li key={href}><Link href={href} aria-current={active ? "page" : undefined} className={cx("flex flex-col items-center gap-1 rounded-[14px] py-2 text-[11px]", active ? "bg-white/10 font-semibold text-white" : "text-white/60")}>
+                  <I size={20} className={active ? "text-brand-400" : undefined} />{label}</Link></li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }

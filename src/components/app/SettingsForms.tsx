@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { createCollectionAccount, updateNotificationPrefs, updateProfile } from "@/app/actions/app";
 import { Button, cx, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
-import type { Profile } from "@/lib/server/types";
+import type { NotifChannel, NotifPrefs, NotifTopic, Profile } from "@/lib/server/types";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [ok, setOk] = useState(false);
@@ -41,28 +41,44 @@ export function ProfileForm({ p }: { p: Profile }) {
   );
 }
 
+const TOPICS: [NotifTopic, string, string][] = [
+  ["salary", "Salary received", "When a pay-in lands in your salary account"],
+  ["receipts", "Split receipts", "A receipt after each split run"],
+  ["summaries", "Split summaries & reminders", "Upcoming split dates and monthly roundups"],
+];
+const CHANNELS: [NotifChannel, string, string][] = [["email", "Email", "Email notifications"], ["push", "Push", "In-app notifications"], ["sms", "SMS", "SMS alerts"]];
+
 export function NotificationPrefs({ prefs }: { prefs: Profile["notif_prefs"] }) {
-  const [v, setV] = useState(prefs);
+  const [v, setV] = useState<NotifPrefs>(prefs);
+  const [tab, setTab] = useState<NotifChannel>("email");
   const [, start] = useTransition();
-  const set = (k: keyof typeof v) => { const n = { ...v, [k]: !v[k] }; setV(n); start(() => updateNotificationPrefs(n)); };
-  const items: [keyof typeof v, string, string][] = [
-    ["push", "In-app notifications", "Split results, failed transfers and verification updates"],
-    ["email", "Email notifications", "Receipts, failed-transfer alerts and monthly summaries. Security alerts are always sent."],
-    ["sms", "SMS alerts", "Not available in the sandbox yet"],
-  ];
+  const save = (n: NotifPrefs) => { setV(n); start(() => updateNotificationPrefs(n)); };
+  const sms = tab === "sms";
+  const on = (t: NotifTopic) => v[tab] && v.topics?.[tab]?.[t] !== false;
+  const sw = (id: string, checked: boolean, onClick: () => void, disabled = false) => (
+    <button type="button" role="switch" aria-checked={checked} aria-labelledby={id} disabled={disabled} onClick={onClick}
+      className={cx("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40", checked ? "bg-brand-500" : "bg-ink-200")}>
+      <span className={cx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
+    </button>
+  );
   return (
     <Box title="Notifications">
-      <ul className="flex flex-col gap-4">
-        {items.map(([k, t, s]) => (
-          <li key={k} className="flex items-center justify-between gap-4">
-            <span><span className="block text-sm text-ink-850" id={`n-${k}`}>{t}</span><span className="text-xs text-ink-600">{s}</span></span>
-            <button type="button" role="switch" aria-checked={v[k]} aria-labelledby={`n-${k}`} disabled={k === "sms"} onClick={() => set(k)}
-              className={cx("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40", v[k] ? "bg-brand-500" : "bg-ink-200")}>
-              <span className={cx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", v[k] ? "left-[22px]" : "left-0.5")} />
-            </button>
+      <div role="tablist" aria-label="Notification channel" className="mb-4 inline-flex rounded-xl border border-ink-100 bg-ink-50 p-1 text-sm">
+        {CHANNELS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx("rounded-lg px-4 py-1.5", tab === k ? "bg-white font-medium shadow-sm" : "text-ink-700")}>{l}</button>)}
+      </div>
+      <ul className="flex flex-col gap-4" role="tabpanel">
+        <li className="flex items-center justify-between gap-4 border-b border-ink-100 pb-4">
+          <span><span className="block text-sm font-medium text-ink-850" id={`n-${tab}`}>{CHANNELS.find((c) => c[0] === tab)![2]}</span><span className="text-xs text-ink-600">{sms ? "Not available in the sandbox yet" : "Turn this channel on or off"}</span></span>
+          {sw(`n-${tab}`, v[tab], () => save({ ...v, [tab]: !v[tab] }), sms)}
+        </li>
+        {TOPICS.map(([t, l, sub]) => (
+          <li key={t} className="flex items-center justify-between gap-4">
+            <span><span className="block text-sm text-ink-850" id={`n-${tab}-${t}`}>{l}</span><span className="text-xs text-ink-600">{sub}</span></span>
+            {sw(`n-${tab}-${t}`, on(t), () => save({ ...v, topics: { ...v.topics, [tab]: { ...v.topics?.[tab], [t]: !on(t) } } }), sms || !v[tab])}
           </li>
         ))}
       </ul>
+      <p className="mt-4 rounded-xl bg-brand-50 px-3 py-2 text-xs text-brand-800">Failed-transfer, verification and security alerts are always sent.</p>
     </Box>
   );
 }

@@ -2,6 +2,7 @@ import { ShieldCheck, Split, Wallet } from "lucide-react";
 import { Hero } from "@/components/marketing/Hero";
 
 export default function Landing() {
+  const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   return (
     <div className="min-h-dvh bg-white">
       <Hero />
@@ -17,7 +18,12 @@ export default function Landing() {
           })}
         </div>
       </section>
-      <footer className="bg-white px-6 pb-10 text-center text-sm text-ink-600">© {new Date().getFullYear()} PaySplit · Sandbox build, no real money moves.</footer>
+      <footer id="contact" className="border-t border-ink-100 bg-white px-6 py-10 text-center text-sm text-ink-600">
+        <p className="font-[family-name:var(--font-display)] text-lg font-semibold text-ink-850">Contact</p>
+        <p className="mt-1">{contact ? <>Questions or feedback? Email <a href={`mailto:${contact}`} className="text-brand-500 underline">{contact}</a>.</> : "Questions or feedback? Reach the PaySplit team through your Talent Nation contact."}</p>
+        <nav aria-label="Footer" className="mt-4 flex justify-center gap-5"><a href="#how" className="hover:text-brand-600">About PaySplit</a><a href="/blog" className="hover:text-brand-600">Blog</a><a href="/login" className="hover:text-brand-600">Login</a></nav>
+        <p className="mt-4">© {new Date().getFullYear()} PaySplit · Sandbox build, no real money moves.</p>
+      </footer>
     </div>
   );
 }

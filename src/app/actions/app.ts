@@ -15,7 +15,7 @@ import { notify } from "@/lib/server/notify";
 import { rateLimit } from "@/lib/server/rate-limit";
 import { recordPayIn, retryTransfer, runSplit } from "@/lib/server/splits";
 import { db, must } from "@/lib/server/supabase";
-import type { SplitRule } from "@/lib/server/types";
+import type { NotifPrefs, SplitRule } from "@/lib/server/types";
 import type { FormState } from "./auth";
 
 const fail = (e: unknown): FormState => ({ error: e instanceof z.ZodError ? e.issues[0].message : errMsg(e) });
@@ -46,9 +46,11 @@ export async function updateProfile(_: FormState, fd: FormData): Promise<FormSta
   } catch (e) { return fail(e); }
 }
 
-export async function updateNotificationPrefs(prefs: { email: boolean; push: boolean; sms: boolean }) {
+const topicPrefs = z.object({ salary: z.boolean(), receipts: z.boolean(), summaries: z.boolean() }).partial();
+export async function updateNotificationPrefs(prefs: NotifPrefs) {
   const me = await requireUser();
-  await db().from("profiles").update({ notif_prefs: z.object({ email: z.boolean(), push: z.boolean(), sms: z.boolean() }).parse(prefs) }).eq("id", me.id);
+  const v = z.object({ email: z.boolean(), push: z.boolean(), sms: z.boolean(), topics: z.object({ email: topicPrefs, push: topicPrefs, sms: topicPrefs }).partial().optional() }).parse(prefs);
+  await db().from("profiles").update({ notif_prefs: v }).eq("id", me.id);
   revalidatePath("/settings");
 }
 

@@ -12,7 +12,7 @@ const STEPS = ["Profile Basics", "Identity Verification", "Biometrics Liveness"]
 const HELP = ["We'll use this number for verification and messages about your account.", "Your ID number is checked against the national registry. We only keep the last 4 digits.", "Take a quick selfie in good light. We match it to your ID photo to confirm it's really you."];
 
 
-export function KycWizard({ initialStep, country, phone, status }: { initialStep: Step; country: string; phone: string; status: string }) {
+export function KycWizard({ initialStep, country, phone, status, sandbox = false }: { initialStep: Step; country: string; phone: string; status: string; sandbox?: boolean }) {
   const [step, setStep] = useState<Step>(initialStep);
   // the country is chosen on step 1 and preselects the verification region on step 2
   const [c, setCountry] = useState(country);
@@ -22,7 +22,7 @@ export function KycWizard({ initialStep, country, phone, status }: { initialStep
   return (
     <div className="grid gap-4 rounded-3xl border border-ink-100 bg-white p-3 lg:grid-cols-[1fr_1.7fr]">
       <aside className="flex flex-col items-center rounded-2xl bg-gradient-to-b from-brand-50 to-white px-6 py-10 text-center">
-        <div aria-hidden className="grid h-24 w-20 place-items-center rounded-lg border border-ink-100 bg-white shadow-md"><span className="h-8 w-8 rounded-full bg-ink-400" /></div>
+        <KycArt />
         <ol className="mt-10 flex flex-col gap-6">
           {steps.map((s, i) => {
             const n = (i + 1) as Step, active = n === step, complete = n < step;
@@ -43,8 +43,8 @@ export function KycWizard({ initialStep, country, phone, status }: { initialStep
         </div>
         <div className="min-h-[460px] rounded-xl border border-ink-100 bg-white p-6 sm:p-12">
           {step === 1 && <Basics country={country} phone={phone} onDone={(nc) => { setCountry(nc); done(2); }} />}
-          {step === 2 && <Identity country={c} rejected={status === "rejected"} onDone={() => done(3)} />}
-          {step === 3 && <Liveness onDone={(st) => done(st === "in_review" ? 5 : 4)} />}
+          {step === 2 && <Identity sandbox={sandbox} country={c} rejected={status === "rejected"} onDone={() => done(3)} />}
+          {step === 3 && <Liveness sandbox={sandbox} onDone={(st) => done(st === "in_review" ? 5 : 4)} />}
           {step === 5 && (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
               <span className="grid h-16 w-16 place-items-center rounded-full bg-[#FFF4E8] text-warning"><Check size={32} /></span>
@@ -101,7 +101,8 @@ function Basics({ country, phone, onDone }: { country: string; phone: string; on
 }
 
 /** Figma "Select Verification Region" (6517:12778): Nigeria Identity (BVN/NIN) or International ID (passport / driving licence upload). */
-function Identity({ country, rejected, onDone }: { country: string; rejected: boolean; onDone: () => void }) {
+function Identity({ country, rejected, onDone, sandbox }: { country: string; rejected: boolean; onDone: () => void; sandbox: boolean }) {
+  const [idNum, setIdNum] = useState("");
   const [state, action] = useActionState(submitIdentity, undefined);
   useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
   const [region, setRegion] = useState<"NG" | "INTL">(country === "NG" ? "NG" : "INTL");
@@ -145,8 +146,11 @@ function Identity({ country, rejected, onDone }: { country: string; rejected: bo
           <input type="hidden" name="idType" value={region === "NG" ? ngType : docType} />
           {region === "NG" ? (
             <div className="mt-1.5">
-              <Input id="idNumber" name="idNumber" required inputMode="numeric" autoComplete="off" maxLength={11} aria-label={`${ngType} number`} placeholder={`Enter your 11-digit ${ngType}`} className="h-[60px] rounded-[12px] border-[#e4e7ec]" />
-              <p className="mt-1.5 text-xs text-[#475467]">Sandbox test IDs: NIN 70123456789, BVN 22222222222. We only keep the last 4 digits.</p>
+              <Input id="idNumber" name="idNumber" required inputMode="numeric" autoComplete="off" maxLength={11} value={idNum} onChange={(e) => setIdNum(e.target.value.replace(/\D/g, ""))} aria-label={`${ngType} number`} placeholder={`Enter your 11-digit ${ngType}`} className="h-[60px] rounded-[12px] border-[#e4e7ec]" />
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#475467]">
+                {sandbox && <button type="button" onClick={() => setIdNum(ngType === "NIN" ? "70123456789" : "22222222222")} className="rounded-md border border-brand-200 bg-brand-50 px-2 py-1 font-medium text-brand-700 hover:bg-brand-100">Use sample {ngType} (sandbox)</button>}
+                <span>We only keep the last 4 digits.</span>
+              </p>
             </div>
           ) : (
             <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
@@ -180,7 +184,7 @@ function Tabs({ value, options, onChange, labelledBy }: { value: string; options
   );
 }
 
-function Liveness({ onDone }: { onDone: (status?: string) => void }) {
+function Liveness({ onDone, sandbox }: { onDone: (status?: string) => void; sandbox: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [shot, setShot] = useState<string | null>(null);
@@ -219,8 +223,33 @@ function Liveness({ onDone }: { onDone: (status?: string) => void }) {
         {!shot && !stream && <Button onClick={open}><Camera size={18} />Open camera</Button>}
         {stream && <Button onClick={capture}><Camera size={18} />Capture</Button>}
         {!shot && <label className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-ink-100 px-5 text-ink-800"><Upload size={18} />Upload selfie<input type="file" accept="image/jpeg,image/png" capture="user" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} /></label>}
+        {!shot && sandbox && <Button type="button" variant="ghost" onClick={async () => { const b = await (await fetch("/kyc/sandbox-selfie.jpg")).blob(); upload(new File([b], "sample.jpg", { type: "image/jpeg" })); }}>Use sample photo (sandbox)</Button>}
         {shot && <><Button variant="ghost" onClick={() => setShot(null)}><RotateCcw size={16} />Retake</Button><Button onClick={submit} disabled={pending}>{pending ? "Checking…" : "Submit selfie"}</Button></>}
       </div>
     </div>
+  );
+}
+
+/** ID card with a verified badge, drawn in brand colours (stands in for the Figma KYC illustration). */
+function KycArt() {
+  return (
+    <svg aria-hidden width="168" height="128" viewBox="0 0 168 128" fill="none">
+      <ellipse cx="84" cy="116" rx="60" ry="6" fill="#33A7F5" opacity=".12" />
+      <g transform="rotate(-8 70 60)">
+        <rect x="18" y="26" width="104" height="70" rx="10" fill="#fff" stroke="#D6EDFD" strokeWidth="2" />
+        <rect x="18" y="26" width="104" height="16" rx="10" fill="#33A7F5" />
+        <rect x="18" y="34" width="104" height="8" fill="#33A7F5" />
+        <circle cx="44" cy="66" r="12" fill="#EBF6FE" />
+        <circle cx="44" cy="62" r="5" fill="#85CAF9" />
+        <path d="M35 74c2-5 6-7 9-7s7 2 9 7" fill="#85CAF9" />
+        <rect x="64" y="54" width="44" height="6" rx="3" fill="#0F324A" opacity=".85" />
+        <rect x="64" y="66" width="34" height="5" rx="2.5" fill="#C2E5FC" />
+        <rect x="64" y="76" width="40" height="5" rx="2.5" fill="#C2E5FC" />
+      </g>
+      <g transform="translate(112 64)">
+        <path d="M20 0l18 7v13c0 12-8 20-18 25C10 40 2 32 2 20V7l18-7z" fill="#0F324A" />
+        <path d="M12 21l6 6 11-12" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </svg>
   );
 }

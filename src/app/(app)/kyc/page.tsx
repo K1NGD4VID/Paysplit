@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { KycWizard } from "@/components/app/KycWizard";
 import { PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/server/auth";
+import { env } from "@/lib/server/env";
 import { db } from "@/lib/server/supabase";
 
 export const metadata = { title: "Complete KYC" };
@@ -17,7 +18,7 @@ export default async function KycPage() {
   return (
     <div className="pt-6">
       <PageHeader title="Complete KYC" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Onboarding" }]} />
-      <KycWizard initialStep={step as 1 | 2 | 3 | 4 | 5} country={me.country} phone={me.phone ?? ""} status={me.kyc_status} />
+      <KycWizard initialStep={step as 1 | 2 | 3 | 4 | 5} country={me.country} phone={me.phone ?? ""} status={me.kyc_status} sandbox={env.sandboxTools && /sandbox/i.test(env.dojah.baseUrl)} />
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function ActivityTable({ title, rows, total, page, pageSize, basePath, pa
         <h2 className="text-lg text-ink-850">{title}</h2>
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <form role="search" action={basePath} className="relative">
-            {params.filter && <input type="hidden" name="filter" value={params.filter} />}
+            {Object.entries(params).filter(([k, v]) => k !== "q" && k !== "page" && v).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-600" />
             <label htmlFor={`q-${title}`} className="sr-only">Search</label>
             <input id={`q-${title}`} name="q" defaultValue={params.q} placeholder="Search" className="h-10 w-40 rounded-xl border border-ink-150 bg-white pl-9 pr-3 text-sm" />

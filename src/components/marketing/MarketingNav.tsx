@@ -23,6 +23,11 @@ export function MarketingNav() {
         <LogoMark className="h-[30px] w-[30px]" />
         <span className={cx("text-[16px] font-medium transition-colors", solid ? "text-ink-850" : "text-white")}>Paysplit</span>
       </Link>
+      <nav aria-label="Site" className="hidden items-center gap-7 lg:absolute lg:left-[50px] lg:flex">
+        {[["/#how", "About PaySplit"], ["/blog", "Blog"], ["/#contact", "Contact"]].map(([href, label]) => (
+          <Link key={href} href={href} className={cx("text-[15px] transition-colors", solid ? "text-ink-850 hover:text-brand-600" : "text-white/90 hover:text-white")}>{label}</Link>
+        ))}
+      </nav>
       <nav aria-label="Account" className="flex items-center gap-4 sm:absolute sm:right-[50px] sm:gap-6">
         <Link href="/login" className={cx("flex items-center gap-2 text-[14px] transition-colors sm:text-[15px]", solid ? "text-ink-850 hover:text-brand-600" : "text-white hover:text-white/80")}>Login <ArrowRight size={16} className="hidden sm:block" /></Link>
         <Link href="/signup" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-500 px-4 text-[14px] font-medium text-white hover:bg-brand-600 sm:h-12 sm:px-5 sm:text-[15px]">Get Started <ArrowRight size={16} /></Link>

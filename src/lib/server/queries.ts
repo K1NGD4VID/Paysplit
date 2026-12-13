@@ -31,26 +31,53 @@ export async function getMain(profile: Profile) {
 
 export interface ActivityRow { id: string; kind: "in" | "wallet" | "beneficiary"; reference: string; label: string; category: string; date: string; status: string; amount: number; href?: string }
 
-export async function getActivity(userId: string, opts: { filter?: string; q?: string; page?: number; pageSize?: number; walletId?: string } = {}) {
+/** Status filter values shown on Transactions, mapped onto transfer and pay-in states. */
+export const ACTIVITY_STATUSES = [
+  ["pending", "Pending"], ["processing", "Processing"], ["retrying", "Retrying"], ["success", "Successful"],
+  ["failed", "Failed, returned to salary"], ["partial", "Partially completed"],
+] as const;
+
+export async function getActivity(userId: string, opts: { filter?: string; q?: string; page?: number; pageSize?: number; walletId?: string; status?: string; from?: string; to?: string } = {}) {
   const pageSize = opts.pageSize ?? 10, page = Math.max(1, opts.page ?? 1);
   const q = (opts.q ?? "").trim().replace(/[%,()]/g, "");
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const from = opts.from && day.test(opts.from) ? `${opts.from}T00:00:00+01:00` : undefined;
+  const to = opts.to && day.test(opts.to) ? `${opts.to}T23:59:59.999+01:00` : undefined;
+  const status = opts.status ?? "";
+  // "Partially completed" = items from split runs that ended partial.
+  let partialRuns: string[] | null = null;
+  if (status === "partial") partialRuns = ((await db().from("split_runs").select("id").eq("user_id", userId).eq("status", "partial")).data ?? []).map((r) => r.id as string);
+  const legacy = ["success", "failed", "pending", "retrying"].includes(opts.filter ?? "") ? opts.filter! : "";
+  const tStatus = status === "processing" ? "none" : status === "partial" ? "" : status || legacy;
+
   let tq = db().from("transfers").select("*", { count: "exact" }).eq("user_id", userId);
   if (opts.filter === "wallet") tq = tq.eq("dest_type", "wallet");
   if (opts.filter === "beneficiary") tq = tq.eq("dest_type", "beneficiary");
   if (opts.walletId) tq = tq.eq("wallet_id", opts.walletId);
-  if (["success", "failed", "pending", "retrying"].includes(opts.filter ?? "")) tq = tq.eq("status", opts.filter!);
+  if (tStatus) tq = tq.eq("status", tStatus);
+  if (partialRuns) tq = tq.in("run_id", partialRuns.length ? partialRuns : ["00000000-0000-0000-0000-000000000000"]);
+  if (from) tq = tq.gte("created_at", from);
+  if (to) tq = tq.lte("created_at", to);
   if (q) tq = tq.or(`dest_label.ilike.%${q}%,reference.ilike.%${q}%,category.ilike.%${q}%,rule_name.ilike.%${q}%`);
-  const includeIn = !opts.walletId && (!opts.filter || opts.filter === "all" || opts.filter === "income");
+
+  const payInStatus: Record<string, string> = { pending: "held", processing: "splitting", success: "split" };
+  const includeIn = !opts.walletId && !legacy && (!opts.filter || opts.filter === "all" || opts.filter === "income") && (!status || status in payInStatus || status === "partial");
+  const includeOut = opts.filter !== "income" && tStatus !== "none";
   let pq = db().from("pay_ins").select("*", { count: "exact" }).eq("user_id", userId);
+  if (status in payInStatus) pq = pq.eq("status", payInStatus[status]);
+  if (partialRuns) pq = pq.in("split_run_id", partialRuns.length ? partialRuns : ["00000000-0000-0000-0000-000000000000"]);
+  if (from) pq = pq.gte("received_at", from);
+  if (to) pq = pq.lte("received_at", to);
   if (q) pq = pq.or(`provider_ref.ilike.%${q}%,source.ilike.%${q}%`);
   const take = page * pageSize; // merge-sort the first N of both streams
   const [t, p] = await Promise.all([
-    opts.filter === "income" ? Promise.resolve({ data: [], count: 0 }) : tq.order("created_at", { ascending: false }).range(0, take - 1),
+    includeOut ? tq.order("created_at", { ascending: false }).range(0, take - 1) : Promise.resolve({ data: [], count: 0 }),
     includeIn ? pq.order("received_at", { ascending: false }).range(0, take - 1) : Promise.resolve({ data: [], count: 0 }),
   ]);
+  const inStatus = (s: PayIn["status"]) => (s === "held" ? "pending" : s === "splitting" ? "processing" : "success");
   const rows: ActivityRow[] = [
     ...((t.data ?? []) as Transfer[]).map((x) => ({ id: x.id, kind: x.dest_type, reference: x.reference, label: x.dest_label, category: x.category, date: x.created_at, status: x.status, amount: -Number(x.amount_minor), href: `/transactions/${x.id}` })),
-    ...((p.data ?? []) as PayIn[]).map((x) => ({ id: x.id, kind: "in" as const, reference: x.provider_ref, label: `Income from ${x.source}`, category: "Salary", date: x.received_at, status: "success", amount: Number(x.amount_minor), href: `/transactions/in-${x.id}` })),
+    ...((p.data ?? []) as PayIn[]).map((x) => ({ id: x.id, kind: "in" as const, reference: x.provider_ref, label: `Income from ${x.source}`, category: "Salary", date: x.received_at, status: inStatus(x.status), amount: Number(x.amount_minor), href: `/transactions/in-${x.id}` })),
   ].sort((a, b) => b.date.localeCompare(a.date)).slice((page - 1) * pageSize, page * pageSize);
   return { rows, total: (t.count ?? 0) + (p.count ?? 0), page, pageSize };
 }
