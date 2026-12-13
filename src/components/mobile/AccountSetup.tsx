@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight } from "iconsax-reactjs";
+import { ArrowRight2 } from "iconsax-reactjs";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { cx } from "@/components/ui";
@@ -22,7 +22,7 @@ export function AccountSetupCard(p: Props) {
             <span className="max-w-[250px] text-[12px] leading-4 text-[#101010]">{p.kycDone ? "Add your salary source and set your first split rule" : "Verify your account to unlock splitting and get a dedicated account number"}</span>
           </span>
         </span>
-        <ArrowRight size={18} color="#33a7f5" className="shrink-0" />
+        <ArrowRight2 size={18} color="#33a7f5" className="shrink-0" />
       </button>
       <AccountSetupModal {...p} open={open} onClose={() => setOpen(false)} />
     </>

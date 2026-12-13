@@ -2,7 +2,7 @@ import { Bell, ChevronRight, Share } from "lucide-react";
 import { SetupChecklistButton } from "@/components/app/SetupChecklist";
 import { AccountSetupCard } from "@/components/mobile/AccountSetup";
 import { MCashFlow, MGauge } from "@/components/mobile/Home";
-import { ArrowRight, ArrowUp, Notification, NotificationBing } from "iconsax-reactjs";
+import { ArrowRight, ArrowRight2, ArrowUp, Notification, NotificationBing } from "iconsax-reactjs";
 import { EditPaydayButton } from "@/components/app/RuleForm";
 import { nextRunDate } from "@/lib/core/cycle";
 import { paymentsFor } from "@/lib/providers/payments";
@@ -106,7 +106,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
         {doneCount < steps.length && <AccountSetupCard kycDone={kycOk} setupDone={steps.slice(1).every((x) => x.done)} />}
         <section className="flex w-full flex-col gap-3 overflow-hidden rounded-[16px] border border-[#e4e4e480] bg-white px-3 py-4" aria-label="Salary Partition">
-          <div className="flex items-center justify-between"><h2 className="text-[16px] text-[#171918]">Salary Partition</h2><Link href="/split-rules" className="flex items-center gap-[6px] text-[14px] font-medium text-[#33a7f5] underline">See Rules<ArrowRight size={18} color="#33a7f5" /></Link></div>
+          <div className="flex items-center justify-between"><h2 className="text-[16px] text-[#171918]">Salary Partition</h2><Link href="/split-rules" className="flex items-center gap-[6px] text-[14px] font-medium text-[#33a7f5] underline">See Rules<ArrowRight2 size={18} color="#33a7f5" /></Link></div>
           <div className="flex flex-col gap-3 rounded-[20px] border border-[#e4e4e4] bg-white p-5">
             <MGauge wallets={d.toWallets} beneficiaries={d.toBens} remaining={d.base ? d.remaining : 0} base={d.base} currency={ccy} />
             <div className="flex justify-center gap-7">
@@ -114,7 +114,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <Link key={x.l} href={x.href} className="flex min-w-0 flex-1 items-center gap-2">
                   <i aria-hidden className={cx("h-[38px] w-1 shrink-0 rounded-[2px]", x.c)} />
                   <span className="flex min-w-0 flex-1 flex-col gap-1 whitespace-nowrap"><b className="truncate text-[18px] font-medium text-[#171918]">{formatMoney(x.v, ccy)}</b><span className="text-[12px] text-[#555653]">{x.l}</span></span>
-                  <ArrowRight size={16} color="#171918" />
+                  <ArrowRight2 size={16} color="#171918" />
                 </Link>
               ))}
             </div>
