@@ -1,4 +1,5 @@
 "use client";
+import { Eye as IconEye, EyeSlash as IconEyeSlash } from "iconsax-reactjs";
 import { Eye, EyeOff, Play, Plus, RefreshCw, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
@@ -7,12 +8,12 @@ import { Alert, Button, ButtonRow, Field, Input, Select } from "@/components/ui"
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 import { Modal } from "@/components/ui/Modal";
 
-export function Masked({ value }: { value: string }) {
+export function Masked({ value, compact = false }: { value: string; compact?: boolean }) {
   const [show, setShow] = useState(true);
   return (
-    <span className="inline-flex items-center gap-4">
+    <span className={compact ? "inline-flex items-center gap-3" : "inline-flex items-center gap-4"}>
       <span aria-live="polite">{show ? value : `${value.match(/^[^\d-]*/)?.[0] ?? ""} • • • • • •`}</span>
-      <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide balance" : "Show balance"} className="text-ink-850">{show ? <Eye size={28} /> : <EyeOff size={28} />}</button>
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide balance" : "Show balance"} className="text-ink-850">{compact ? (show ? <IconEye size={24} color="#171918" /> : <IconEyeSlash size={24} color="#171918" />) : show ? <Eye size={28} /> : <EyeOff size={28} />}</button>
     </span>
   );
 }

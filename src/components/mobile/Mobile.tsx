@@ -1,4 +1,5 @@
-import { ArrowDownLeft, ArrowLeft, ChevronRight, PiggyBank, Send } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { Send2 } from "iconsax-reactjs";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx, statusLabel } from "@/components/ui";
@@ -10,14 +11,30 @@ import type { ActivityRow } from "@/lib/server/queries";
 // Phone layouts from the Figma mobile screens (Homepage 6166:9079, History 6279:7588, Destination 6330:11219,
 // Split Rules 6334:11768, Profile 6385:15866). Rendered below the md breakpoint; desktop keeps its own layout.
 
-/** Back button + title, as on the Figma "Details" / "Notifications" headers. Centered variant for tab roots. */
-export function MHeader({ title, back, action, center = false }: { title: string; back?: string; action?: ReactNode; center?: boolean }) {
+/** Figma back arrow (si:arrow-left-duotone), exported from the design. */
+export function BackArrow() {
+  return <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M10 8L6 12L10 16M6 12H18" strokeWidth="1.5" strokeMiterlimit="10" strokeLinecap="round" strokeLinejoin="round" stroke="#090F0B" /></svg>;
+}
+
+/** Figma "money split" glyph used on wallet/savings rows (exported from the design; colour follows currentColor). */
+export function MoneySplitIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg aria-hidden width={size} height={size} viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5.54163 8.02084C5.54163 8.58668 5.97913 9.04168 6.5158 9.04168H7.61245C8.07912 9.04168 8.45829 8.64501 8.45829 8.14918C8.45829 7.61835 8.22496 7.42585 7.8808 7.30335L6.12496 6.69085C5.78079 6.56835 5.54747 6.38168 5.54747 5.84501C5.54747 5.35501 5.92662 4.95251 6.39329 4.95251H7.48996C8.02662 4.95251 8.46413 5.40751 8.46413 5.97335" />
+      <path d="M7 4.375V9.625" /><path d="M12.8333 6.99996C12.8333 10.22 10.22 12.8333 6.99996 12.8333C3.77996 12.8333 1.16663 10.22 1.16663 6.99996C1.16663 3.77996 3.77996 1.16663 6.99996 1.16663" />
+      <path d="M12.8333 3.49996V1.16663H10.5" /><path d="M9.91663 4.08329L12.8333 1.16663" />
+    </svg>
+  );
+}
+
+/** Figma page header: 44px outlined round back button + 20px semibold title (History - Details 6325:10841). Centered variant for tab roots. */
+export function MHeader({ title, back, action, center = false, className }: { title: string; back?: string; action?: ReactNode; center?: boolean; className?: string }) {
   if (center) return <h1 className="py-5 text-center text-[16px] font-medium text-[#171918]">{title}</h1>;
   return (
-    <div className="flex items-center justify-between gap-3 py-5">
-      <div className="flex items-center gap-4">
-        {back && <Link href={back} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full border border-[#e4e4e4] bg-white shadow-[0_1px_2px_rgba(0,0,0,.06)]"><ArrowLeft size={20} /></Link>}
-        <h1 className="text-[20px] font-semibold text-[#171918]">{title}</h1>
+    <div className={cx("flex items-center justify-between gap-3", className ?? "pb-[21px] pt-[31px]")}>
+      <div className="flex min-w-0 items-center gap-4">
+        {back && <Link href={back} aria-label="Back" className="flex shrink-0 items-center rounded-[32px] border border-[#d6edfd] p-[10px]"><BackArrow /></Link>}
+        <h1 className="truncate text-[20px] font-semibold leading-[28px] text-black">{title}</h1>
       </div>
       {action}
     </div>
@@ -29,13 +46,13 @@ export function MCard({ className, children }: { className?: string; children: R
   return <div className={cx("rounded-[16px] border border-[#e4e4e480] bg-white", className)}>{children}</div>;
 }
 
-/** Pill tabs ("All · Wallets · Transfer", "All · Unread · Read"). Links so they work without JS. */
+/** Figma "Filter" segmented tabs (All · Wallets · Transfer / All · Unread · Read). Links so they work without JS. */
 export function MTabs({ items, active }: { items: { key: string; label: string; href: string }[]; active: string }) {
   return (
-    <nav className="inline-flex rounded-[10px] border border-[#e4e4e4] bg-white p-1 text-[14px]">
+    <nav className="flex h-[40px] w-fit items-center rounded-[12px] border border-[#e4e4e4] bg-[#e4e4e445] p-[2px]">
       {items.map((t) => (
         <Link key={t.key} href={t.href} aria-current={active === t.key ? "page" : undefined}
-          className={cx("rounded-[8px] px-2.5 py-1.5", active === t.key ? "bg-[#f4f4f3] font-medium text-[#171918]" : "text-[#171918]")}>{t.label}</Link>
+          className={cx("flex h-full items-center rounded-[10px] px-2 text-[14px] text-black", active === t.key && "bg-white")}>{t.label}</Link>
       ))}
     </nav>
   );
@@ -53,26 +70,35 @@ export function MSegment({ items, active }: { items: { key: string; label: strin
   );
 }
 
-/** "No Transaction Yet" illustration: three stacked list rows, middle one highlighted. */
+/** Figma empty state (History- Empty State 6325:11103): exported list illustration + grey 22px title. */
 export function MEmpty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-16 text-center">
-      <svg aria-hidden width="104" height="72" viewBox="0 0 104 72" fill="none">
-        <circle cx="50" cy="10" r="4" fill="#2B2B2B" /><rect x="58" y="4" width="42" height="12" rx="2" fill="#fff" stroke="#EEE" /><rect x="64" y="9" width="28" height="2" rx="1" fill="#E4E4E4" />
-        <rect x="2" y="27" width="62" height="18" rx="3" fill="#F4F4F4" stroke="#BDBDBD" strokeWidth="1.5" /><circle cx="12" cy="36" r="4" fill="#2B2B2B" /><rect x="20" y="33" width="38" height="2.5" rx="1.2" fill="#2B2B2B" /><rect x="20" y="38" width="30" height="2" rx="1" fill="#2B2B2B" />
-        <circle cx="50" cy="62" r="4" fill="#2B2B2B" /><rect x="58" y="56" width="42" height="12" rx="2" fill="#fff" stroke="#EEE" /><rect x="64" y="61" width="28" height="2" rx="1" fill="#E4E4E4" />
-      </svg>
-      <p className="mt-5 text-[20px] font-semibold text-[#A3A3A3]">{title}</p>
-      {body && <p className="mt-1 max-w-xs text-sm text-[#8a8a8a]">{body}</p>}
-      {action && <div className="mt-6">{action}</div>}
+    <div className="flex flex-col items-center gap-5 px-6 py-16 text-center">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/figma/empty-list.svg" width={103} height={66} alt="" />
+      <p className="text-[22px] font-semibold leading-[1.2] text-[#c0bcbc]">{title}</p>
+      {body && <p className="-mt-3 max-w-xs text-[14px] text-[#9e9e9e]">{body}</p>}
+      {action}
     </div>
   );
+}
+
+/** Figma status badge: green "Success" pill (#eef5f0 / #589e67), with red and amber variants for other states. */
+export function MBadge({ status }: { status: string }) {
+  const tone = status === "success" ? "bg-[#eef5f0] text-[#589e67]" : status === "failed" ? "bg-[#c659481a] text-[#c65948]" : "bg-[#fff4e5] text-[#b7791f]";
+  return <span className={cx("inline-flex h-[21px] items-center rounded-[20px] px-[6px] text-[12px] font-medium leading-[1.4]", tone)}>{statusLabel(status)}</span>;
 }
 
 const monthOf = (d: string) => new Date(d).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Lagos" });
 const day = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Africa/Lagos" });
 
-/** Activity grouped by month, Figma History list: icon tile, name + date, signed amount + status. */
+/** Figma row icon tile: green send for beneficiary transfers, dark send for failed ones, red money glyph for wallets, green money glyph for income. */
+function RowTile({ r }: { r: ActivityRow }) {
+  if (r.kind === "beneficiary") return <span aria-hidden className={cx("flex size-8 shrink-0 items-center justify-center rounded-[3px]", r.status === "failed" ? "bg-[#171918]" : "bg-[#0f9523]")}><Send2 size={14} color="#fff" /></span>;
+  return <span aria-hidden className={cx("flex size-[30px] shrink-0 items-center justify-center rounded-[3px]", r.kind === "in" ? "bg-[#0f95230d] text-[#0f9523]" : "bg-[#c659480d] text-[#c65948]")}><MoneySplitIcon /></span>;
+}
+
+/** Figma History list (6279:7589): month heading with rule, 16px-gapped rows, thick white divider between months. */
 export function MActivityList({ rows, currency, empty }: { rows: ActivityRow[]; currency: "NGN" | "USD"; empty?: ReactNode }) {
   if (!rows.length) return <>{empty ?? <MEmpty title="No Transaction Yet" />}</>;
   const groups = rows.reduce<[string, ActivityRow[]][]>((acc, r) => {
@@ -81,28 +107,25 @@ export function MActivityList({ rows, currency, empty }: { rows: ActivityRow[]; 
     return acc;
   }, []);
   return (
-    <div className="flex flex-col gap-2">
-      {groups.map(([m, list]) => (
-        <section key={m} className="bg-white px-4 py-3">
-          <h2 className="flex items-center gap-3 text-[14px] font-medium text-[#171918]">{m.split(" ")[0]}<span className="h-px flex-1 bg-[#ececec]" /></h2>
-          <ul className="mt-1">
-            {list.map((r) => {
-              const tile = r.kind === "in" ? "bg-[#E8F8EC] text-[#1F9D3A]" : r.kind === "wallet" ? "bg-[#FDECEC] text-[#E5484D]" : r.status === "failed" ? "bg-[#FDECEC] text-[#E5484D]" : "bg-[#11A11B] text-white";
-              const I = r.kind === "in" ? ArrowDownLeft : r.kind === "wallet" ? PiggyBank : Send;
-              const ok = r.status === "success";
-              return (
-                <li key={r.id}>
-                  <Link href={r.href ?? "/transactions"} className="flex items-center gap-3 py-2.5">
-                    <span aria-hidden className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-[6px]", tile)}><I size={16} /></span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-[14px] text-[#171918]">{r.label}</span><span className="text-[12px] text-[#A3A3A3]">{day(r.date)}</span></span>
-                    <span className="flex flex-col items-end gap-1">
-                      <span className={cx("text-[14px] font-medium", r.amount > 0 ? "text-[#1F9D3A]" : "text-[#D64545]")}>{formatMoney(r.amount, currency, { sign: true })}</span>
-                      <span className={cx("rounded-[4px] px-1.5 text-[11px]", ok ? "bg-[#E8F8EC] text-[#1F9D3A]" : r.status === "failed" ? "bg-[#FDECEC] text-[#D64545]" : "bg-[#FFF4E8] text-[#B54708]")}>{statusLabel(r.status)}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
+    <div className="flex flex-col">
+      {groups.map(([m, list], gi) => (
+        <section key={m} className={cx("px-4", gi > 0 && "mt-4 border-t-4 border-white pt-4")}>
+          <h2 className="flex items-center gap-[10px] text-[14px] font-medium text-[#171918]">{m.split(" ")[0]}<span className="h-px flex-1 bg-[#e4e4e4]" /></h2>
+          <ul className="mt-3 flex flex-col gap-4">
+            {list.map((r) => (
+              <li key={r.id}>
+                <Link href={r.href ?? "/transactions"} className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-1">
+                    <RowTile r={r} />
+                    <span className="flex min-w-0 flex-col gap-1"><span className="truncate text-[14px] text-[#171918]">{r.label}</span><span className="text-[12px] text-[#9e9e9e]">{day(r.date)}</span></span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-[2px]">
+                    <span className={cx("text-[14px] font-medium", r.status === "failed" ? "text-[#c65948]" : r.amount > 0 ? "text-[#0f9523]" : "text-[#171918]")}>{formatMoney(r.amount, currency, { sign: true })}</span>
+                    <MBadge status={r.status} />
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       ))}
@@ -121,11 +144,11 @@ export function MRow({ href, title, sub, right, icon }: { href: string; title: s
   );
 }
 
-/** Key/value lines on the Figma "Details" cards. */
+/** Key/value lines on the Figma "Details" card: grey 14px labels, 14px values, 16px rhythm. */
 export function MDetails({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="flex flex-col gap-3 border-t border-[#ececec] pt-3 text-[14px]">
-      {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className="shrink-0 text-[#8a8a8a]">{k}</dt><dd className="break-all text-right text-[#171918]">{v}</dd></div>)}
+    <dl className="flex flex-col gap-4 text-[14px]">
+      {rows.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-4"><dt className="shrink-0 text-[#8e8e8e]">{k}</dt><dd className="min-w-0 break-words text-right font-[family-name:var(--font-display)] leading-[1.5] text-[#121212]">{v}</dd></div>)}
     </dl>
   );
 }

@@ -1,6 +1,8 @@
 import { Bell, ChevronRight, Share } from "lucide-react";
 import { SetupChecklistButton } from "@/components/app/SetupChecklist";
 import { AccountSetupCard } from "@/components/mobile/AccountSetup";
+import { MCashFlow, MGauge } from "@/components/mobile/Home";
+import { ArrowRight, ArrowUp, Notification, NotificationBing } from "iconsax-reactjs";
 import { EditPaydayButton } from "@/components/app/RuleForm";
 import { nextRunDate } from "@/lib/core/cycle";
 import { paymentsFor } from "@/lib/providers/payments";
@@ -54,68 +56,98 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
   const unread = notes.filter((n) => !n.read_at).length;
   const dateLine = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: me.timezone }).format(new Date());
-  const mCard = "w-[85%] shrink-0 snap-center rounded-[16px] border border-[#d6edfd] px-3 py-4";
+  const flow6 = d.flow.slice(-6);
+  const thisIn = flow6.at(-1)?.inflow ?? 0, lastIn = flow6.at(-2)?.inflow ?? 0;
   return (
     <>
-    {/* phone: Figma Homepage 6291:8909 */}
+    {/* phone: Figma Homepage 6291:8909 (with data) / 6699:10460 (new account) */}
     <div className="-mx-4 md:hidden">
-      <section className="relative bg-[radial-gradient(60%_120%_at_70%_110%,rgba(51,167,245,.35),transparent),radial-gradient(40%_100%_at_10%_110%,rgba(51,167,245,.3),transparent),linear-gradient(90deg,#000,#121212)] px-4 pb-24 pt-6 text-white">
-        <div className="flex items-center justify-between">
+      <section className="relative h-[313px] text-white" style={{ backgroundImage: "radial-gradient(121px 394px at 67% 112%, rgba(51,167,245,.23), rgba(51,167,245,.17) 45%, rgba(51,167,245,0)), radial-gradient(144px 409px at 13% 115%, rgba(51,167,245,.31), rgba(51,167,245,0)), linear-gradient(90deg, #000 0%, #121212 100%)" }}>
+        <div className="mx-auto flex w-[358px] max-w-[calc(100%-32px)] items-center justify-between pt-3">
           <Link href="/settings" className="flex items-center gap-2">
-            <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-[linear-gradient(135deg,#5CB9F7,#FF9538)] text-base font-semibold">{(me.first_name || "U").slice(0, 1).toUpperCase()}</span>
-            <span><b className="block font-[family-name:var(--font-greet)] text-[16px] font-bold">Hello, {me.first_name || "there"}!</b><span className="text-[12px] text-white/65"><b className="font-medium">{weekday}, </b>{dateLine}</span></span>
+            <span aria-hidden className="grid size-10 place-items-center rounded-full bg-[linear-gradient(135deg,#5CB9F7,#FF9538)] text-[16px] font-semibold">{(me.first_name || "U").slice(0, 1).toUpperCase()}</span>
+            <span className="flex flex-col gap-[2px] whitespace-nowrap"><b className="font-[family-name:var(--font-greet)] text-[16px] font-bold leading-normal">Hello, {me.first_name || "there"}!</b><span className="text-[12px] text-[#ffffffa3]"><span className="font-medium">{weekday}, </span>{dateLine}</span></span>
           </Link>
-          <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative grid h-11 w-11 place-items-center rounded-full bg-white/[.07]"><Bell size={22} fill="currentColor" />{unread > 0 && <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-danger" />}</Link>
+          <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative flex items-center rounded-[32px] bg-[#ffffff12] p-[10px]"><NotificationBing size={24} variant="Bold" color="#fff" />{unread > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-[#e5484d]" />}</Link>
         </div>
         {notes[0] && (
-          <Link href="/notifications" className="mt-5 block rounded-[10px] bg-[radial-gradient(80%_120%_at_25%_90%,rgba(51,167,245,.25),transparent),#000] p-2.5">
-            <span className="flex items-center justify-between text-[14px]"><span className="flex items-center gap-1.5"><Bell size={14} />Notification</span><span className="flex items-center text-brand-500">View<ChevronRight size={14} /></span></span>
-            <p className="mt-2.5 line-clamp-2 text-[14px] leading-[17px]">{notes[0].title}. {notes[0].body}</p>
-            <span aria-hidden className="mt-2.5 flex gap-0.5"><i className="h-[3px] w-[15px] rounded-full bg-brand-500" /><i className="h-[3px] w-1.5 rounded-full bg-[#17415d]" /><i className="h-[3px] w-1.5 rounded-full bg-[#17415d]" /></span>
+          <Link href="/notifications" className="mx-auto mt-12 flex w-[324px] max-w-[calc(100%-48px)] flex-col gap-3 overflow-hidden rounded-[9.168px] p-[9.168px]" style={{ backgroundImage: "radial-gradient(170px 190px at 24% 81%, rgba(51,167,245,.23), rgba(51,167,245,.17) 45%, rgba(51,167,245,0)), linear-gradient(90deg,#000,#000)" }}>
+            <span className="flex items-center justify-between"><span className="flex items-center gap-1 text-[14px]"><Notification size={16} color="#fff" />Notification</span><span className="flex items-center gap-1 text-[14px] text-[#33a7f5]">View<ArrowRight size={16} color="#33a7f5" /></span></span>
+            <p className="line-clamp-2 text-[14px] leading-[17px] text-white">{notes[0].body}</p>
+            <span aria-hidden className="flex gap-[1.5px]"><i className="h-[3px] w-[15px] rounded-full bg-[#33a7f5]" /><i className="h-[3px] w-1.5 rounded-full bg-[#17415d]" /><i className="h-[3px] w-1.5 rounded-full bg-[#17415d]" /></span>
           </Link>
         )}
       </section>
-      <div className="relative z-10 -mt-20 flex snap-x snap-mandatory gap-[15px] overflow-x-auto px-[27px] pb-3 [scrollbar-width:none]" aria-label="Balances">
-        <div className={cx(mCard, "bg-white")}>
-          <p className="text-[14px] text-[#171918]">Salary Account Balance</p>
-          <p className="mt-5 font-[family-name:var(--font-greet)] text-[32px] font-bold leading-none"><Masked value={formatMoney(d.main.main, ccy)} /></p>
-          <p className="mt-3 flex items-center justify-between gap-2 text-[12px]"><b className="truncate font-semibold text-[#555653]">{d.main.account ? `*****${d.main.account.account_number.slice(-4)} ${d.main.account.account_name}` : "Account opens after KYC"}</b><Link href="/settings/account" className="shrink-0 font-medium text-brand-500 underline">View Account Details</Link></p>
+      <div className="relative z-10 -mt-[69px] flex flex-col items-center gap-5 px-[14px]">
+        <div className="flex w-full flex-col items-center gap-[11px]">
+          <div className="flex w-[calc(100%+28px)] snap-x snap-mandatory gap-[15px] overflow-x-auto px-[26px] [scrollbar-width:none]" aria-label="Balances">
+            <div className="flex w-[336px] max-w-[calc(100vw-54px)] shrink-0 snap-center flex-col gap-5 rounded-[16px] border border-[#d6edfd] bg-white px-3 py-4">
+              <p className="text-[14px] text-[#171918]">Salary Account Balance</p>
+              <div className="flex flex-col gap-3">
+                <p className="font-[family-name:var(--font-greet)] text-[32px] font-bold leading-normal text-[#171918]"><Masked compact value={formatMoney(d.main.main, ccy)} /></p>
+                <p className="flex items-center justify-between gap-2 whitespace-nowrap text-[12px]"><b className="truncate font-semibold text-[#555653]">{d.main.account ? `*****${d.main.account.account_number.slice(-4)} ${d.main.account.account_name}` : "Account opens after KYC"}</b><Link href="/settings/account" className="shrink-0 font-medium text-[#33a7f5] underline">View Account Details</Link></p>
+              </div>
+            </div>
+            {[
+              { t: "Total In Wallets", v: formatMoney(d.walletTotal, ccy), l: "Active Wallets", r: <span className="text-black">{d.wallets.filter((w) => w.target_minor).length} Target Pockets</span>, href: "/destinations" },
+              { t: "Split Allocation", v: formatMoney(d.allocated, ccy), l: `${d.active.length} Splits Running`, r: d.base ? <span className="flex items-center gap-1 text-[#11b01e]"><ArrowUp size={15} color="#11b01e" />{pctOfSalary}% of Salary</span> : <span className="text-black">Set salary</span>, href: "/split-rules" },
+              { t: "Next Split Run", v: nextDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }), l: "Fund Status", r: d.fundReady ? <span className="rounded-[20px] bg-[#eef5f0] px-[6px] py-1 text-[12px] font-medium leading-[1.4] text-[#589e67]">Available</span> : <span className="rounded-[20px] bg-[#f7eded] px-[6px] py-1 text-[12px] font-medium leading-[1.4] text-[#af4b4b]">Unavailable</span>, href: "/split-rules" },
+            ].map((c) => (
+              <Link key={c.t} href={c.href} className="flex w-[297px] max-w-[calc(100vw-80px)] shrink-0 snap-center flex-col gap-5 rounded-[16px] border border-[#d6edfd] px-[10px] py-4" style={{ backgroundImage: "linear-gradient(180deg, #eaf6ff 0%, rgba(234,246,255,0) 100%), linear-gradient(90deg,#fff,#fff)" }}>
+                <p className="text-[14px] text-[#171918]">{c.t}</p>
+                <div className="flex flex-col gap-3">
+                  <p className="whitespace-nowrap font-[family-name:var(--font-greet)] text-[32px] font-bold leading-normal text-[#171918]">{c.v}</p>
+                  <p className="flex items-center justify-between gap-2 whitespace-nowrap text-[14px]"><span className="text-[#555653]">{c.l}</span>{c.r}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div aria-hidden className="flex gap-[1.5px]"><i className="h-1 w-[30px] rounded-full bg-black" /><i className="h-1 w-3 rounded-full bg-[#0000001a]" /><i className="h-1 w-3 rounded-full bg-[#0000001a]" /><i className="h-1 w-3 rounded-full bg-[#0000001a]" /></div>
         </div>
-        {[["Total In Wallets", formatMoney(d.walletTotal, ccy), "Active Wallets", `${d.wallets.filter((w) => w.target_minor).length} Target Pockets`, "/destinations"],
-          ["Split Allocation", formatMoney(d.allocated, ccy), `${d.active.length} Splits Running`, d.base ? `↑ ${pctOfSalary}% of Salary` : "Set salary", "/split-rules"],
-          ["Next Split Run", nextDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }), "Fund Status", hasIncome ? (d.fundReady ? "Available" : "Short of planned splits") : "Waiting for first salary", "/split-rules"],
-        ].map(([t, v, l, r, href]) => (
-          <Link key={t} href={href} className={cx(mCard, "bg-[linear-gradient(180deg,#eaf6ff,rgba(234,246,255,0)),#fff]")}>
-            <p className="text-[14px] text-[#171918]">{t}</p>
-            <p className="mt-5 whitespace-nowrap font-[family-name:var(--font-greet)] text-[28px] font-bold leading-none">{v}</p>
-            <p className="mt-3 flex items-center justify-between gap-2 text-[13px]"><span className="text-[#555653]">{l}</span>
-              <span className={cx(t === "Split Allocation" && d.base ? "text-[#11b01e]" : t === "Next Split Run" ? "rounded-full bg-[#f4f4f3] px-2 py-0.5 text-[12px]" : "text-black")}>{r}</span></p>
-          </Link>
-        ))}
-      </div>
-      <div aria-hidden className="flex justify-center gap-0.5"><i className="h-1 w-[30px] rounded-full bg-black" /><i className="h-1 w-3 rounded-full bg-black/10" /><i className="h-1 w-3 rounded-full bg-black/10" /><i className="h-1 w-3 rounded-full bg-black/10" /></div>
-      <div className="flex flex-col gap-5 px-[14px] pt-4">
         {doneCount < steps.length && <AccountSetupCard kycDone={kycOk} setupDone={steps.slice(1).every((x) => x.done)} />}
-        <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-          <RunNowButton disabled={!kycOk || d.main.heldCount === 0} reason={!kycOk ? "Complete KYC first" : "No new income to split"} compact />
-          {env.sandboxTools && <SimulateSalaryButton defaultAmount={me.monthly_salary_minor || undefined} />}
-        </div>
-        <section className="rounded-[16px] border border-[#e4e4e480] bg-white px-3 py-4">
-          <div className="flex items-center justify-between"><h2 className="text-[16px] text-[#171918]">Salary Partition</h2><Link href="/split-rules" className="flex items-center gap-1.5 text-[14px] font-medium text-brand-500 underline">See Rules<ChevronRight size={18} /></Link></div>
-          <div className="mt-3 rounded-[20px] border border-[#e4e4e4] p-5">
-            {d.base ? <PartitionRing remaining={d.remaining} base={d.base} currency={ccy} label="Spend Account Remainder" /> : <p className="py-10 text-center text-sm text-ink-600">Add your monthly salary in <Link href="/onboarding" className="text-brand-500 underline">setup</Link> to see your partition.</p>}
-            <div className="mt-4 grid grid-cols-2 gap-7">
-              <Link href="/destinations" className="flex items-center gap-2"><i className="h-[38px] w-1 rounded-[2px] bg-brand-500" /><span className="flex-1"><b className="block text-[18px] font-medium">{formatMoney(d.toWallets, ccy)}</b><span className="text-[12px] text-[#555653]">Wallets</span></span><ChevronRight size={16} /></Link>
-              <Link href="/destinations?tab=beneficiaries" className="flex items-center gap-2"><i className="h-[38px] w-1 rounded-[2px] bg-[#171918]" /><span className="flex-1"><b className="block text-[18px] font-medium">{formatMoney(d.toBens, ccy)}</b><span className="text-[12px] text-[#555653]">Beneficiaries</span></span><ChevronRight size={16} /></Link>
+        <section className="flex w-full flex-col gap-3 overflow-hidden rounded-[16px] border border-[#e4e4e480] bg-white px-3 py-4" aria-label="Salary Partition">
+          <div className="flex items-center justify-between"><h2 className="text-[16px] text-[#171918]">Salary Partition</h2><Link href="/split-rules" className="flex items-center gap-[6px] text-[14px] font-medium text-[#33a7f5] underline">See Rules<ArrowRight size={18} color="#33a7f5" /></Link></div>
+          <div className="flex flex-col gap-3 rounded-[20px] border border-[#e4e4e4] bg-white p-5">
+            <MGauge wallets={d.toWallets} beneficiaries={d.toBens} remaining={d.base ? d.remaining : 0} base={d.base} currency={ccy} />
+            <div className="flex justify-center gap-7">
+              {[{ v: d.toWallets, l: "Wallets", c: "bg-[#33a7f5]", href: "/destinations" }, { v: d.toBens, l: "Beneficiaries", c: "bg-[#171918]", href: "/destinations?tab=beneficiaries" }].map((x) => (
+                <Link key={x.l} href={x.href} className="flex min-w-0 flex-1 items-center gap-2">
+                  <i aria-hidden className={cx("h-[38px] w-1 shrink-0 rounded-[2px]", x.c)} />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1 whitespace-nowrap"><b className="truncate text-[18px] font-medium text-[#171918]">{formatMoney(x.v, ccy)}</b><span className="text-[12px] text-[#555653]">{x.l}</span></span>
+                  <ArrowRight size={16} color="#171918" />
+                </Link>
+              ))}
             </div>
           </div>
         </section>
-        <section className="rounded-[16px] border border-[#e4e4e480] bg-white px-3 py-6">
-          <h2 className="text-[14px] text-[#171918]">Salary Allocation &amp; Split Cash Flow</h2>
-          <p className="mt-3 text-[24px] font-medium">{formatMoney(d.flow.at(-1)?.inflow ?? 0, ccy)} <span className="text-[12px] font-normal text-[#555653]">received this month</span></p>
-          <p className="mt-3 flex gap-4 text-[12px]"><span className="flex items-center gap-1"><i className="h-[7px] w-[7px] rounded-full bg-brand-500" />Wallets</span><span className="flex items-center gap-1"><i className="h-[7px] w-[7px] rounded-full bg-[#171918]" />Recipient/Beneficiaries</span></p>
-          <div className="mt-4"><CashFlowChart data={d.flow.slice(-6)} currency={ccy} /></div>
+        <section className="w-full overflow-hidden rounded-[16px] border border-[#e4e4e480] bg-white px-3 py-6" aria-label="Salary Allocation and Split Cash Flow">
+          {hasIncome ? (
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
+                  <h2 className="text-[14px] text-[#171918]">Salary Allocation &amp; Split Cash Flow</h2>
+                  <p className="flex items-center gap-[6px] whitespace-nowrap"><span className="text-[24px] font-medium text-[#171918]">{formatMoney(thisIn, ccy)}</span>{lastIn > 0 && <span className="flex gap-[6px] text-[12px]"><span className={thisIn >= lastIn ? "text-[#11b01e]" : "text-[#c65948]"}>{thisIn >= lastIn ? "+" : ""}{Math.round(((thisIn - lastIn) / lastIn) * 100)}%</span><span className="text-[#555653]">from last month</span></span>}</p>
+                  <p className="flex gap-[18px] text-[12px] text-[#171918]"><span className="flex items-center gap-1"><i className="size-[7px] rounded-full bg-[#33a7f5]" />Wallets</span><span className="flex items-center gap-1"><i className="size-[7px] rounded-full bg-[#171918]" />Recipient/Beneficiaries</span></p>
+                </div>
+                <span className="w-fit rounded-[10px] border border-[#e4e4e4] bg-[#faf9f6] p-2 text-[14px] text-[#171918]">{flow6[0]?.label} - {flow6.at(-1)?.label}</span>
+              </div>
+              <MCashFlow data={flow6} currency={ccy} />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-20">
+              <h2 className="text-[14px] text-[#171918]">Salary Allocation &amp; Split Cash Flow</h2>
+              <div className="flex flex-col items-center gap-5 pb-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/figma/empty-list.svg" width={103} height={66} alt="" />
+                <p className="text-[22px] font-semibold leading-[1.2] text-[#e4e4e4]">No Information Yet</p>
+              </div>
+            </div>
+          )}
         </section>
+        <div className="flex w-full flex-wrap gap-2 pb-2" aria-label="Split actions">
+          <RunNowButton disabled={!kycOk || d.main.heldCount === 0} reason={!kycOk ? "Complete KYC first" : "No new income to split"} compact />
+          {env.sandboxTools && <SimulateSalaryButton defaultAmount={me.monthly_salary_minor || undefined} />}
+        </div>
       </div>
     </div>
     <div className="-mx-4 max-md:hidden sm:-mx-9">
