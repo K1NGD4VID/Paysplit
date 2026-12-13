@@ -39,14 +39,13 @@ export function mapSession(s: any): IdentitySession {
   };
 }
 
-export async function createIdentitySession(input: { userId: string; email: string; returnUrl: string }): Promise<IdentitySession> {
+export async function createIdentitySession(input: { userId: string; email: string; returnUrl: string; docType?: "passport" | "driving_license" }): Promise<IdentitySession> {
+  const types = input.docType ? [input.docType] : ["passport", "id_card", "driving_license"];
   const s = await stripe("/identity/verification_sessions", {
     type: "document",
     "options[document][require_matching_selfie]": "true",
     "options[document][require_live_capture]": "true",
-    "options[document][allowed_types][0]": "passport",
-    "options[document][allowed_types][1]": "id_card",
-    "options[document][allowed_types][2]": "driving_license",
+    ...Object.fromEntries(types.map((t, i) => [`options[document][allowed_types][${i}]`, t])),
     "metadata[user_id]": input.userId,
     client_reference_id: input.userId,
     "provided_details[email]": input.email,

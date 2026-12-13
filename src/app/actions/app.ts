@@ -113,14 +113,15 @@ export async function submitIdentity(_: FormState, fd: FormData): Promise<FormSt
 }
 
 /** Global track: start a Stripe Identity session (document + live selfie in Stripe's hosted flow) and send the user there. */
-export async function startStripeIdentity(): Promise<FormState> {
+export async function startStripeIdentity(_: FormState, fd: FormData): Promise<FormState> {
   let url: string;
   try {
     const me = await requireUser();
-    if (me.country === "NG" || !stripeIdentityEnabled()) return { error: "Stripe verification isn't available for your region." };
+    if (!stripeIdentityEnabled()) return { error: "International ID verification isn't available right now." };
+    const docType = fd.get("idType") === "DRIVERS_LICENSE" ? "driving_license" : "passport";
     if (me.kyc_status === "approved") return { ok: "approved" };
     if (!(await rateLimit(`kyc-stripe:${me.id}`, 8, 3600))) return { error: "Too many verification attempts. Try again in an hour." };
-    const s = await createIdentitySession({ userId: me.id, email: me.email, returnUrl: `${env.appUrl}/kyc/stripe-return` });
+    const s = await createIdentitySession({ userId: me.id, email: me.email, returnUrl: `${env.appUrl}/kyc/stripe-return`, docType });
     await db().from("kyc_verifications").insert({ user_id: me.id, provider: "stripe", track: "GLOBAL", step: "identity", status: "pending", provider_ref: s.id, result: {} });
     await audit(me.id, "kyc.stripe.started", "kyc", undefined, {});
     url = s.url!;

@@ -46,7 +46,7 @@ export function KycWizard({ initialStep, country, phone, status, stripe = false,
         </div>
         <div className="min-h-[460px] rounded-xl border border-ink-100 bg-white p-6 sm:p-12">
           {step === 1 && <Basics country={country} phone={phone} onDone={(nc) => { setCountry(nc); done(2); }} />}
-          {step === 2 && <Identity country={c} rejected={status === "rejected"} stripe={stripe} stripeLast={stripeLast} onDone={() => done(3)} />}
+          {step === 2 && <Identity country={c} rejected={status === "rejected" && !stripeLast} stripe={stripe} stripeLast={stripeLast} onDone={() => done(3)} />}
           {step === 3 && <Liveness onDone={(st) => done(st === "in_review" ? 5 : 4)} />}
           {step === 5 && (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
@@ -120,15 +120,16 @@ function Identity({ country, rejected, stripe, stripeLast, onDone }: { country: 
     // keep the real <input type=file> in sync so the server action receives the dropped file too
     if (input.current) { const dt = new DataTransfer(); dt.items.add(f); input.current.files = dt.files; }
   };
+  const [stripeState, stripeAction] = useActionState(startStripeIdentity, undefined);
   const viaStripe = region === "INTL" && stripe;
-  if (viaStripe) return <StripeIdentity last={stripeLast} onBack={() => setRegion("NG")} />;
   return (
-    <form action={action} className="flex h-full flex-col">
+    <form action={viaStripe ? stripeAction : action} className="flex h-full flex-col">
       <h2 className="text-[28px] font-medium text-[#171918]">Select Verification Region</h2>
       <p className="mt-1 text-lg leading-[25px] text-[#475467]">Provide government identification credentials corresponding to your country.</p>
       <div className="mt-[43px] flex flex-col gap-6">
         {rejected && !state && <Alert tone="error">Your last attempt was not approved. Check your details and try again.</Alert>}
-        <FormMessage state={state?.error ? state : undefined} />
+        {viaStripe && stripeLast?.status === "rejected" && !stripeState && <Alert tone="error">{stripeLast.reason ? `Your last attempt wasn't approved: ${stripeLast.reason}` : "Your last attempt wasn't approved."} You can try again.</Alert>}
+        <FormMessage state={viaStripe ? (stripeState?.error ? stripeState : undefined) : state?.error ? state : undefined} />
         <input type="hidden" name="region" value={region} />
         <div role="radiogroup" aria-label="Verification region" className="grid gap-2.5 sm:grid-cols-2">
           {([["NG", "Nigeria Identity", "BVN + NIN"], ["INTL", "International ID", "Passport / Driver's License"]] as const).map(([v, t, sub]) => (
@@ -150,6 +151,11 @@ function Identity({ country, rejected, stripe, stripeLast, onDone }: { country: 
               <Input id="idNumber" name="idNumber" required inputMode="numeric" autoComplete="off" maxLength={11} aria-label={`${ngType} number`} placeholder={`Enter your 11-digit ${ngType}`} className="h-[60px] rounded-[12px] border-[#e4e7ec]" />
               <p className="mt-1.5 text-xs text-[#475467]">Sandbox test IDs: NIN 70123456789, BVN 22222222222. We only keep the last 4 digits.</p>
             </div>
+          ) : viaStripe ? (
+            <div className="mt-1.5 flex flex-col items-center gap-3 rounded-[12px] border border-[#e4e7ec] bg-white px-6 py-5 text-center">
+              <span className="grid h-10 w-10 place-items-center rounded-full border-[6px] border-[#f9fafb] bg-[#f2f4f7] text-[#475467]"><Camera size={18} /></span>
+              <p className="text-sm text-[#475467]"><span className="font-semibold text-[#202d62]">Verified by Stripe.</span> Next, you&apos;ll photograph your {docType === "PASSPORT" ? "passport" : "driver’s license"} and take a live selfie on Stripe. It takes about two minutes, then you come straight back here.</p>
+            </div>
           ) : (
             <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
               className={cx("mt-1.5 flex cursor-pointer flex-col items-center gap-3 rounded-[12px] border bg-white px-6 py-4 text-center", drag ? "border-brand-500 bg-brand-50" : "border-[#e4e7ec]")}>
@@ -166,7 +172,7 @@ function Identity({ country, rejected, stripe, stripeLast, onDone }: { country: 
         </div>
         <label className="flex items-start gap-2 text-sm text-ink-800"><input type="checkbox" required className="mt-0.5 h-4 w-4 accent-brand-500" />I consent to PaySplit verifying my identity with a licensed provider.</label>
       </div>
-      <SubmitButton className="mt-12 h-[60px] w-full rounded-[12px] text-base" disabled={region === "INTL" && !file} pendingText="Verifying…">Submit for verification</SubmitButton>
+      <SubmitButton className="mt-12 h-[60px] w-full rounded-[12px] text-base" disabled={region === "INTL" && !viaStripe && !file} pendingText={viaStripe ? "Opening Stripe…" : "Verifying…"}>{viaStripe ? "Continue to Stripe" : "Submit for verification"}</SubmitButton>
     </form>
   );
 }
@@ -224,27 +230,5 @@ function Liveness({ onDone }: { onDone: (status?: string) => void }) {
         {shot && <><Button variant="ghost" onClick={() => setShot(null)}><RotateCcw size={16} />Retake</Button><Button onClick={submit} disabled={pending}>{pending ? "Checking…" : "Submit selfie"}</Button></>}
       </div>
     </div>
-  );
-}
-
-function StripeIdentity({ last, onBack }: { last?: { status: string; reason?: string }; onBack?: () => void }) {
-  const [state, action] = useActionState(startStripeIdentity, undefined);
-  return (
-    <form action={action} className="flex flex-col">
-      <h2 className="text-2xl text-ink-850">Verify your identity</h2>
-      <p className="mt-1 text-ink-700">You&apos;ll go to Stripe, our identity partner, to photograph your ID and take a live selfie. It takes about two minutes, then you come straight back here.</p>
-      <div className="mt-8 flex flex-col gap-5">
-        {last?.status === "rejected" && !state && <Alert tone="error">{last.reason ? `Your last attempt wasn't approved: ${last.reason}` : "Your last attempt wasn't approved."} You can try again.</Alert>}
-        <FormMessage state={state?.error ? state : undefined} />
-        <ul className="flex flex-col gap-2 text-sm text-ink-800">
-          <li>• Passport, national ID card or driving licence</li>
-          <li>• A phone or laptop camera</li>
-          <li>• Good light, and the whole document in frame</li>
-        </ul>
-        <label className="flex items-start gap-2 text-sm text-ink-800"><input type="checkbox" required className="mt-0.5 h-4 w-4 accent-brand-500" />I consent to PaySplit verifying my identity with Stripe.</label>
-      </div>
-      <SubmitButton size="lg" className="mt-12 w-full" pendingText="Opening Stripe…">Continue to Stripe</SubmitButton>
-      {onBack && <button type="button" onClick={onBack} className="mt-4 text-sm text-brand-500">Use a Nigerian NIN or BVN instead</button>}
-    </form>
   );
 }
