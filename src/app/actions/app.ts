@@ -9,7 +9,7 @@ import { audit } from "@/lib/server/audit";
 import { requireUser } from "@/lib/server/auth";
 import { env } from "@/lib/server/env";
 import { ensureCollectionAccount } from "@/lib/server/collection";
-import { createWalletAccount } from "@/lib/server/ledger";
+import { balance, createWalletAccount, ensureLedgerAccounts, move } from "@/lib/server/ledger";
 import { errMsg, log } from "@/lib/server/logger";
 import { notify } from "@/lib/server/notify";
 import { rateLimit } from "@/lib/server/rate-limit";
@@ -200,6 +200,23 @@ export async function archiveWallet(id: string): Promise<FormState> {
   return { ok: "Wallet archived" };
 }
 
+/** Wallet "Move" (Figma Actions 6579:12534): move money from a wallet back to the main salary balance. Internal ledger only. */
+export async function moveWalletToSalary(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const me = await requireUser();
+    const v = z.object({ id: z.string().uuid(), amount: z.string().min(1, "Enter an amount"), requestId: z.string().uuid() }).parse(Object.fromEntries(fd));
+    const amount = parseMajor(v.amount);
+    if (!amount || amount <= 0) return { error: "Enter an amount above zero" };
+    const w = must(await db().from("wallets").select("id, name, ledger_account_id").eq("id", v.id).eq("user_id", me.id).single(), "wallet") as { id: string; name: string; ledger_account_id: string };
+    if (amount > await balance(w.ledger_account_id)) return { error: "That is more than the wallet holds" };
+    const { collection } = await ensureLedgerAccounts(me.id, me.currency);
+    await move(`wallet-move:${v.requestId}`, "wallet_move", `Moved from ${w.name} to main salary`, w.ledger_account_id, collection, amount, { wallet_id: w.id });
+    await audit(me.id, "wallet.move", "wallet", w.id, { amount });
+    revalidatePath("/", "layout");
+    return { ok: "Moved to your main salary balance" };
+  } catch (e) { return fail(e); }
+}
+
 // ───────── beneficiaries ─────────
 export async function lookupAccount(bankCode: string, accountNumber: string): Promise<{ name?: string; error?: string }> {
   const me = await requireUser();
@@ -212,8 +229,8 @@ export async function saveBeneficiary(_: FormState, fd: FormData): Promise<FormS
   try {
     const me = await requireUser();
     const v = z.object({
-      name: z.string().trim().min(2, "Enter a name").max(80),
-      kind: z.enum(["person", "business"]),
+      name: z.string().trim().max(80).optional(),
+      kind: z.enum(["person", "business"]).optional(),
       bankCode: z.string().trim().min(2, "Choose a bank").max(10),
       bankName: z.string().trim().min(2).max(80),
       accountNumber: z.string().trim().max(254),
@@ -223,7 +240,7 @@ export async function saveBeneficiary(_: FormState, fd: FormData): Promise<FormS
     if (me.country === "NG" ? !/^\d{10}$/.test(v.accountNumber) : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.accountNumber))
       return { error: me.country === "NG" ? "Account number must be 10 digits" : "Enter the recipient's PayPal email" };
     const resolved = await paymentsFor(me.country).resolveAccount(v.bankCode, v.accountNumber);
-    const b = must(await db().from("beneficiaries").insert({ user_id: me.id, name: v.name, kind: v.kind, bank_code: v.bankCode, bank_name: v.bankName, account_number: v.accountNumber, account_name: resolved.accountName, category: v.category, narration: v.narration || null }).select("id").single(), "beneficiary");
+    const b = must(await db().from("beneficiaries").insert({ user_id: me.id, name: v.name && v.name.length >= 2 ? v.name : resolved.accountName, kind: v.kind ?? "person", bank_code: v.bankCode, bank_name: v.bankName, account_number: v.accountNumber, account_name: resolved.accountName, category: v.category, narration: v.narration || null }).select("id").single(), "beneficiary");
     await audit(me.id, "beneficiary.create", "beneficiary", b.id, { bank: v.bankCode });
     revalidatePath("/", "layout");
     return { ok: "Beneficiary added", id: fd.get("then") === "rule" ? `beneficiary:${b.id}` : undefined };

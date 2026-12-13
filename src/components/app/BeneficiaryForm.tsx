@@ -1,4 +1,5 @@
 "use client";
+import { Add, TickCircle } from "iconsax-reactjs";
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
@@ -8,7 +9,7 @@ import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 import { Modal } from "@/components/ui/Modal";
 import { WalletForm } from "./Actions";
 
-export function AddBeneficiaryButton({ banks, offerRule = true }: { banks: { code: string; name: string }[]; offerRule?: boolean }) {
+export function AddBeneficiaryButton({ banks, offerRule = true, phone = false }: { banks: { code: string; name: string }[]; offerRule?: boolean; phone?: boolean }) {
   const paypal = banks.length === 1 && banks[0].code === "PAYPAL";
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(saveBeneficiary, undefined);
@@ -27,30 +28,31 @@ export function AddBeneficiaryButton({ banks, offerRule = true }: { banks: { cod
   };
   return (
     <>
-      <Button size="lg" onClick={() => setOpen(true)}><Plus size={18} />Add Beneficiary</Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Add Beneficiary" subtitle="A person or business that receives part of your salary">
-        <form action={action} className="flex flex-col gap-4">
+      {phone ? <button type="button" onClick={() => setOpen(true)} className="flex w-[171px] items-center justify-center gap-[2px] rounded-[12px] bg-[#33a7f5] px-3 py-2 text-[14px] font-medium leading-6 text-white"><Add size={24} color="#fff" />Add Beneficiary</button>
+        : <Button size="lg" onClick={() => setOpen(true)}><Plus size={18} />Add Beneficiary</Button>}
+      <Modal open={open} onClose={() => setOpen(false)} title="Add Beneficiary">
+        <form action={action} className="flex flex-col gap-4 max-md:gap-5">
           <FormMessage state={state} />
-          <div className="grid gap-4 sm:grid-cols-[1.4fr_1fr]">
-            <Field label="Name *" htmlFor="b-name"><Input id="b-name" name="name" required placeholder="e.g Mrs. Funke Adebayo" /></Field>
+          <div className="grid gap-4 max-md:hidden sm:grid-cols-[1.4fr_1fr]">
+            <Field label="Name" htmlFor="b-name" hint="Leave blank to use the bank account name."><Input id="b-name" name="name" placeholder="e.g Mrs. Funke Adebayo" /></Field>
             <Field label="Type" htmlFor="b-kind"><Select id="b-kind" name="kind"><option value="person">Person</option><option value="business">Business</option></Select></Field>
           </div>
-          <Field label="Bank *" htmlFor="b-bank">
+          <Field label="Bank Name *" htmlFor="b-bank">
             <Select id="b-bank" name="bankCode" required value={bank} onChange={(e) => { setBank(e.target.value); check(e.target.value, acct); }}>
-              <option value="" disabled>Choose bank</option>{banks.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
+              <option value="" disabled>Select bank</option>{banks.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
             </Select>
           </Field>
           <input type="hidden" name="bankName" value={banks.find((b) => b.code === bank)?.name ?? ""} />
-          <Field label={paypal ? "PayPal email *" : "Account number *"} htmlFor="b-acct" error={resolved?.error}>
+          <Field label={paypal ? "PayPal email *" : "Account Number (10 Digits)"} htmlFor="b-acct" error={resolved?.error}>
             {paypal
               ? <Input id="b-acct" name="accountNumber" required type="email" maxLength={254} value={acct} onChange={(e) => { const a = e.target.value.trim(); setAcct(a); check(bank, a); }} placeholder="name@example.com" aria-describedby="b-acct-name" />
-              : <Input id="b-acct" name="accountNumber" required inputMode="numeric" maxLength={10} value={acct} onChange={(e) => { const a = e.target.value.replace(/\D/g, ""); setAcct(a); check(bank, a); }} placeholder="10 digits" aria-describedby="b-acct-name" />}
+              : <Input id="b-acct" name="accountNumber" required inputMode="numeric" maxLength={10} value={acct} onChange={(e) => { const a = e.target.value.replace(/\D/g, ""); setAcct(a); check(bank, a); }} placeholder="e.g 0123456789" aria-describedby="b-acct-name" />}
           </Field>
-          <p id="b-acct-name" aria-live="polite" className="-mt-2 text-sm text-success">{checking ? <span className="text-ink-600">Checking account…</span> : resolved?.name}</p>
-          <Field label="Category" htmlFor="b-cat"><Select id="b-cat" name="category">{["Family Support", "Food & Drinks", "Bills", "Rent", "Tithe", "Tax", "Business", "Other"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
-          <Field label="Payment narration / reference note" htmlFor="b-note" hint="Shown on their bank statement with each transfer. Optional."><Input id="b-note" name="narration" maxLength={80} placeholder="e.g. Monthly allowance from Fuhad" /></Field>
+          <p id="b-acct-name" aria-live="polite" className="-mt-2 flex items-center gap-2 font-[family-name:var(--font-display)] text-[16px] leading-5 text-[#009933] empty:hidden max-md:-mt-[14px]">{checking ? <span className="text-[14px] text-ink-600">Checking account…</span> : resolved?.name && <>{resolved.name}<TickCircle size={20} color="#009933" variant="Bold" /></>}</p>
+          <Field label="Select Category" htmlFor="b-cat"><Select id="b-cat" name="category">{["Family Support", "Food & Drinks", "Bills", "Rent", "Tithe", "Tax", "Business", "Other"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+          <Field label="Payment Narration (optional)" htmlFor="b-note"><Input id="b-note" name="narration" maxLength={80} placeholder="e.g payment for rent" /></Field>
           {offerRule
-            ? <ButtonRow><SubmitButton variant="ghost" size="lg" disabled={!resolved?.name}>Save</SubmitButton><SubmitButton size="lg" name="then" value="rule" disabled={!resolved?.name}>Save &amp; Create Rule</SubmitButton></ButtonRow>
+            ? <ButtonRow><SubmitButton variant="ghost" size="lg" disabled={!resolved?.name}>Save</SubmitButton><SubmitButton size="lg" name="then" value="rule" disabled={!resolved?.name}>Create Rule</SubmitButton></ButtonRow>
             : <SubmitButton size="lg" className="w-full" disabled={!resolved?.name}>Save beneficiary</SubmitButton>}
         </form>
       </Modal>

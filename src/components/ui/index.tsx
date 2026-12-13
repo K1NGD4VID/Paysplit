@@ -8,11 +8,11 @@ type BtnVariant = "primary" | "outline" | "ghost" | "danger" | "dark";
 const btn: Record<BtnVariant, string> = {
   primary: "bg-brand-500 text-white hover:bg-brand-600 disabled:bg-brand-200",
   outline: "border border-brand-500 text-brand-500 bg-white hover:bg-brand-50 disabled:opacity-50",
-  ghost: "text-ink-800 hover:bg-ink-50 border border-ink-100 bg-white disabled:opacity-50",
+  ghost: "text-ink-800 hover:bg-ink-50 border border-ink-100 bg-white disabled:opacity-50 max-md:border-[#d6edfd] max-md:text-[#33a7f5]",
   danger: "bg-danger text-white hover:brightness-95 disabled:opacity-50",
   dark: "btn-glass text-white",
 };
-const size = { sm: "h-9 px-3 text-sm rounded-lg", md: "h-12 px-5 text-[15px] rounded-[12px]", lg: "h-[60px] px-6 text-base rounded-[12px]" };
+const size = { sm: "h-9 px-3 text-sm rounded-lg", md: "h-12 px-5 text-[15px] rounded-[12px]", lg: "h-[60px] px-6 text-base rounded-[12px] max-md:h-[50px] max-md:px-[18px]" };
 export function Button({ variant = "primary", size: s = "md", className, ...p }: ComponentProps<"button"> & { variant?: BtnVariant; size?: keyof typeof size }) {
   return <button className={cx("inline-flex items-center justify-center gap-2 font-medium transition-colors disabled:cursor-not-allowed", btn[variant], size[s], className)} {...p} />;
 }
@@ -23,20 +23,20 @@ export function ButtonLink({ variant = "primary", size: s = "md", className, ...
 export function Field({ label, error, hint, children, htmlFor }: { label: string; error?: string; hint?: string; children: ReactNode; htmlFor: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-ink-850">{label}</label>
+      <label htmlFor={htmlFor} className="text-sm font-medium text-ink-850 max-md:leading-5 max-md:text-[#344054]">{label}</label>
       {children}
       {hint && !error && <p className="text-xs text-ink-600">{hint}</p>}
       {error && <p className="text-xs text-danger" role="alert">{error}</p>}
     </div>
   );
 }
-const inputCls = "h-[60px] w-full rounded-[12px] border border-[#D0D5DD] bg-white px-4 text-[15px] text-ink-850 placeholder:text-ink-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-ink-50";
+const inputCls = "h-[60px] w-full rounded-[12px] border border-[#D0D5DD] bg-white px-4 text-[15px] text-ink-850 placeholder:text-ink-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-ink-50 max-md:h-[50px] max-md:border-[#ededed] max-md:px-[14px] max-md:text-[16px] max-md:text-black max-md:placeholder:text-[#667085]";
 export const Input = ({ className, ...p }: ComponentProps<"input">) => <input className={cx(inputCls, className)} {...p} />;
 export const Select = ({ className, ...p }: ComponentProps<"select">) => <select className={cx(inputCls, "appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23414141%22 stroke-width=%222%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[right_1rem_center] bg-no-repeat pr-10", className)} {...p} />;
 
 /** Two buttons side by side under a divider (modal footers). */
 export function ButtonRow({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("-mx-6 mt-2 grid grid-cols-2 gap-3 border-t border-ink-100 px-6 pt-5 sm:-mx-[52px] sm:px-[52px]", className)}>{children}</div>;
+  return <div className={cx("-mx-6 mt-2 grid grid-cols-2 gap-3 border-t border-ink-100 px-6 pt-5 sm:-mx-[52px] sm:px-[52px] max-md:mx-0 max-md:gap-4 max-md:border-0 max-md:px-0 max-md:pt-3", className)}>{children}</div>;
 }
 
 export function Card({ className, ...p }: ComponentProps<"div">) {

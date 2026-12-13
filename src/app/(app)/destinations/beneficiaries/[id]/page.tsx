@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { ArchiveButton } from "@/components/app/BeneficiaryForm";
 import { CopyButton } from "@/components/app/SettingsForms";
-import { MActivityList, MCard, MDetails, MEmpty, MHeader, MLinkedRule, MSection } from "@/components/mobile/Mobile";
-import { Badge, ButtonLink, PageHeader } from "@/components/ui";
+import { figmaModified, MActivityList, MCard, MDetails, MEmpty, MHeader, MLinkedRule, MSection } from "@/components/mobile/Mobile";
+import { BeneficiaryMenu, MCopy } from "@/components/mobile/Menus";
+import { Badge, PageHeader } from "@/components/ui";
 import { formatBps, formatMoney } from "@/lib/core/money";
 import { requireUser } from "@/lib/server/auth";
 import { getActivity, getBeneficiaries, getRules } from "@/lib/server/queries";
@@ -36,17 +37,35 @@ export default async function BeneficiaryPage({ params, searchParams }: { params
       </div>
     </MCard>
   );
-  const rule = <MLinkedRule rule={linked} value={value} modified={linked ? new Date(linked.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : undefined}
-    action={<ButtonLink href={linked ? `/split-rules/${linked.id}` : `/split-rules?newRule=beneficiary:${b.id}`} variant="outline" className="w-full">{linked ? "Reconfigure Rule" : "Create Rule"}</ButtonLink>} />;
+  const rule = <MLinkedRule linked={!!linked} value={value} modified={linked ? figmaModified(linked.created_at) : undefined} href={linked ? `/split-rules/${linked.id}` : `/split-rules?newRule=beneficiary:${b.id}`} />;
   return (
     <>
-      <div className="-mx-4 md:hidden">
-        <div className="px-4">
-          <MHeader title={b.name} back="/destinations?tab=beneficiaries" action={<ArchiveButton id={b.id} kind="beneficiary" label={b.name} />} />
-          {details}
-          <div className="mt-3">{rule}</div>
+      {/* phone: Figma Beneficiary - Details 6490:15005 */}
+      <div className="-mx-4 min-h-dvh bg-[#f7f7f7] px-4 pb-32 md:hidden">
+        <MHeader title={b.name} back="/destinations?tab=beneficiaries" className="pb-[31px] pt-[31px]" action={<BeneficiaryMenu id={b.id} name={b.name} />} />
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col">
+            <div className="flex flex-col gap-3 rounded-t-[16px] border-x border-t border-[#ebf6fe] p-3" style={{ backgroundImage: "linear-gradient(184deg, rgb(234,246,255) 27.517%, rgba(234,246,255,0) 98.923%), linear-gradient(90deg,#fff,#fff)" }}>
+              <p className="text-[14px] text-[#171918]">Total Allocated</p>
+              <div className="flex flex-col gap-3">
+                <p className="whitespace-nowrap font-[family-name:var(--font-greet)] text-[36px] font-bold leading-normal text-[#171918]">{formatMoney(total, me.currency)}</p>
+                <p className="text-[12px] font-semibold text-[#555653]">Cumulative Salary Split</p>
+              </div>
+            </div>
+            <div className="flex items-start justify-between gap-2 rounded-b-[16px] border-x border-b border-[#ebf6fe] bg-white px-4 py-2">
+              <div className="flex flex-col gap-[10px] py-[10px]">
+                <div className="flex items-center gap-[23px]">
+                  <div className="flex flex-col gap-[6px]"><p className="text-[12px] text-[#8e8e8e]">Account No</p><p className="text-[18px] font-medium text-[#171918]">{b.account_number}</p></div>
+                  <MCopy text={b.account_number} label="account number" />
+                </div>
+                <div className="flex flex-col leading-[1.45]"><p className="text-[12px] text-[#888]">Bank Name:</p><p className="text-[14px] text-black">{b.bank_name}</p></div>
+              </div>
+              <span className="shrink-0 rounded-[8px] border border-[#e4e4e4] bg-[#f9f9f9] px-3 py-[5px] text-[14px] text-black">{b.category}</span>
+            </div>
+          </div>
+          {rule}
+          <MSection title="Transfer History"><MActivityList inCard rows={activity.rows} currency={me.currency} empty={<MEmpty title="No Transfer Yet" />} /></MSection>
         </div>
-        <MSection title="Transfer History"><MActivityList rows={activity.rows} currency={me.currency} empty={<MEmpty title="No Transfer Yet" />} /></MSection>
       </div>
       <div className="pt-6 max-md:hidden">
         <PageHeader title={b.name} crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Destinations", href: "/destinations?tab=beneficiaries" }, { label: b.name }]} action={<ArchiveButton id={b.id} kind="beneficiary" label={b.name} />} />

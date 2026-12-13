@@ -1,5 +1,5 @@
 "use client";
-import { Eye as IconEye, EyeSlash as IconEyeSlash } from "iconsax-reactjs";
+import { Add, Eye as IconEye, EyeSlash as IconEyeSlash } from "iconsax-reactjs";
 import { Eye, EyeOff, Play, Plus, RefreshCw, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
@@ -7,6 +7,7 @@ import { retry, runNow, saveWallet, simulateSalary } from "@/app/actions/app";
 import { Alert, Button, ButtonRow, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 import { Modal } from "@/components/ui/Modal";
+import { SuccessSheet } from "@/components/ui/SuccessSheet";
 
 export function Masked({ value, compact = false }: { value: string; compact?: boolean }) {
   const [show, setShow] = useState(true);
@@ -23,36 +24,48 @@ function useCloseOnOk(state: { ok?: string } | undefined, close: () => void) {
   useEffect(() => { if (state?.ok) { const t = setTimeout(() => { close(); router.refresh(); }, 700); return () => clearTimeout(t); } }, [state, close, router]);
 }
 
-export function WalletForm({ wallet, onDone, offerRule = false }: { wallet?: { id: string; name: string; category: string; color: string; target_minor: number | null }; onDone: () => void; offerRule?: boolean }) {
+const SWATCH: Record<string, string> = { green: "#11b01e", orange: "#fc4f24", purple: "#8a38f5", blue: "#33a7f5", pink: "#e5307c" };
+export function WalletForm({ wallet, onDone, offerRule = false, symbol = "₦" }: { wallet?: { id: string; name: string; category: string; color: string; target_minor: number | null }; onDone: () => void; offerRule?: boolean; symbol?: string }) {
   const [state, action] = useActionState(saveWallet, undefined);
+  const [color, setColor] = useState(wallet?.color ?? "green");
+  const [noTarget, setNoTarget] = useState(!!wallet && !wallet.target_minor);
   const router = useRouter();
   useCloseOnOk(state?.id ? undefined : state, onDone);
   useEffect(() => { if (state?.id) router.push(`/split-rules?newRule=${state.id}`); }, [state, router]);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} className="flex flex-col gap-4 max-md:gap-5">
       <FormMessage state={state} />
       <input type="hidden" name="id" value={wallet?.id ?? ""} />
-      <Field label="Wallet name *" htmlFor="w-name"><Input id="w-name" name="name" required defaultValue={wallet?.name} placeholder="e.g Dec Trip Fund" /></Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Category *" htmlFor="w-cat"><Select id="w-cat" name="category" defaultValue={wallet?.category ?? "Savings"}>{["Savings", "Vacation", "Emergency", "Investment", "Rent", "Education", "Other"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
-        <Field label="Colour" htmlFor="w-color"><Select id="w-color" name="color" defaultValue={wallet?.color ?? "green"}>{["green", "orange", "purple", "blue", "pink"].map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}</Select></Field>
+      <Field label="Wallet Name *" htmlFor="w-name"><Input id="w-name" name="name" required defaultValue={wallet?.name} placeholder="e.g Children school fees" /></Field>
+      <Field label="Select Category" htmlFor="w-cat"><Select id="w-cat" name="category" defaultValue={wallet?.category ?? "Emergency"}>{["Savings", "Vacation", "Emergency", "Investment", "Rent", "Education", "Other"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+      <div className="flex flex-col gap-1.5">
+        <Field label={`Budget Target Amount (${symbol})`} htmlFor="w-target"><Input id="w-target" name="target" inputMode="decimal" disabled={noTarget} defaultValue={wallet?.target_minor ? String(wallet.target_minor / 100) : ""} placeholder={`e.g ${symbol}1,500,000`} /></Field>
+        <label className="flex items-center gap-2 text-[14px] font-medium leading-5 text-[#344054]"><input type="checkbox" checked={noTarget} onChange={(e) => setNoTarget(e.target.checked)} className="size-4 rounded-[4px] border-[#d0d5dd] accent-[#33a7f5]" />No Targeted Amount</label>
       </div>
-      <Field label="Savings target (optional)" htmlFor="w-target" hint="We'll show progress towards this amount."><Input id="w-target" name="target" inputMode="decimal" defaultValue={wallet?.target_minor ? String(wallet.target_minor / 100) : ""} placeholder="e.g 1,500,000" /></Field>
+      <Field label="Accent Color" htmlFor="w-color">
+        <div className="relative">
+          <span aria-hidden className="pointer-events-none absolute left-[14px] top-1/2 size-[31px] -translate-y-1/2 rounded-full" style={{ background: SWATCH[color] }} />
+          <Select id="w-color" name="color" value={color} onChange={(e) => setColor(e.target.value)} className="!pl-[53px]">{Object.keys(SWATCH).map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}</Select>
+        </div>
+      </Field>
       {offerRule && !wallet
-        ? <ButtonRow><SubmitButton variant="ghost" size="lg">Create wallet</SubmitButton><SubmitButton size="lg" name="then" value="rule">Save &amp; Create Rule</SubmitButton></ButtonRow>
+        ? <ButtonRow><SubmitButton variant="ghost" size="lg">Save</SubmitButton><SubmitButton size="lg" name="then" value="rule">Create Rule</SubmitButton></ButtonRow>
         : <SubmitButton size="lg" className="mt-2 w-full">{wallet ? "Save wallet" : "Create wallet"}</SubmitButton>}
     </form>
   );
 }
 
-export function CreateWalletButton({ variant = "primary", label = "Create Wallet" }: { variant?: "primary" | "dark"; label?: string }) {
+export function CreateWalletButton({ variant = "primary", label = "Create Wallet", phone = false }: { variant?: "primary" | "dark"; label?: string; phone?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
   return (
     <>
-      <Button size="lg" className="w-full whitespace-nowrap !px-3 sm:w-auto sm:!px-6" variant={variant === "dark" ? "primary" : variant} onClick={() => setOpen(true)}><Plus size={18} />{label}</Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Create New Wallet" subtitle="A wallet is an internal savings pocket funded by your split rules.">
-        <WalletForm offerRule onDone={() => setOpen(false)} />
+      {phone ? <button type="button" onClick={() => setOpen(true)} className="flex w-[171px] items-center justify-center gap-[2px] rounded-[12px] bg-[#33a7f5] px-3 py-2 text-[14px] font-medium leading-6 text-white"><Add size={24} color="#fff" />{label}</button>
+        : <Button size="lg" className="w-full whitespace-nowrap !px-3 sm:w-auto sm:!px-6" variant={variant === "dark" ? "primary" : variant} onClick={() => setOpen(true)}><Plus size={18} />{label}</Button>}
+      <Modal open={open} onClose={() => setOpen(false)} title="Create New Wallet">
+        <WalletForm offerRule onDone={() => { setOpen(false); setDone(true); }} />
       </Modal>
+      <SuccessSheet open={done} onClose={() => setDone(false)} title="Wallet Created Successfully" body="Your wallet has been created successfully!" />
     </>
   );
 }

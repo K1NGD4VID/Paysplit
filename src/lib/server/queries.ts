@@ -122,3 +122,11 @@ export async function getDashboard(profile: Profile) {
     fundReady: main.main >= toWallets + toBens && main.main > 0,
   };
 }
+
+/** Wallet detail stat cards (Figma 6479:12310): everything ever credited, and everything moved back out. */
+export async function getWalletTotals(ledgerAccountId: string) {
+  const rows = must(await db().from("journal_lines").select("amount_minor").eq("account_id", ledgerAccountId), "wallet lines") as { amount_minor: number }[];
+  let allocated = 0, movedBack = 0;
+  for (const r of rows) { const a = Number(r.amount_minor); if (a > 0) allocated += a; else movedBack -= a; }
+  return { allocated, movedBack };
+}

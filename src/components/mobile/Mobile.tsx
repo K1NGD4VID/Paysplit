@@ -1,9 +1,8 @@
 import { ChevronRight } from "lucide-react";
-import { Send2 } from "iconsax-reactjs";
+import { Airplane, ArrowRight, Briefcase, Health, Home2, Moneys, Refresh, Send2, Teacher, Wallet } from "iconsax-reactjs";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx, statusLabel } from "@/components/ui";
-import { WalletIcon } from "@/components/app/WalletBits";
 import type { WalletWithBalance } from "@/lib/server/queries";
 import { formatMoney } from "@/lib/core/money";
 import type { ActivityRow } from "@/lib/server/queries";
@@ -60,11 +59,12 @@ export function MTabs({ items, active }: { items: { key: string; label: string; 
 
 /** Two-way segmented switch (Destination: Wallet / Beneficiary). */
 export function MSegment({ items, active }: { items: { key: string; label: string; href: string }[]; active: string }) {
+  // Figma 6672:9954: white pill, active option solid blue with soft drop shadow, DM Sans medium 16
   return (
-    <nav className="mx-auto flex w-fit rounded-[12px] bg-white p-1 shadow-[0_0_1px_rgba(0,0,0,.25)]">
+    <nav className="mx-auto flex w-fit items-center gap-[10px] rounded-[20px] bg-white px-[10px] py-[7px]">
       {items.map((t) => (
         <Link key={t.key} href={t.href} aria-current={active === t.key ? "page" : undefined}
-          className={cx("rounded-[10px] px-5 py-2 text-[14px]", active === t.key ? "bg-brand-500 font-medium text-white" : "text-[#171918]")}>{t.label}</Link>
+          className={cx("flex min-w-[111px] items-center justify-center rounded-[12px] px-8 py-[10px] font-[family-name:var(--font-display)] text-[16px] font-medium drop-shadow-[0_5px_5px_#0000000d]", active === t.key ? "bg-[#33a7f5] text-[#f8f8f8]" : "text-[#333]")}>{t.label}</Link>
       ))}
     </nav>
   );
@@ -99,7 +99,7 @@ function RowTile({ r }: { r: ActivityRow }) {
 }
 
 /** Figma History list (6279:7589): month heading with rule, 16px-gapped rows, thick white divider between months. */
-export function MActivityList({ rows, currency, empty }: { rows: ActivityRow[]; currency: "NGN" | "USD"; empty?: ReactNode }) {
+export function MActivityList({ rows, currency, empty, inCard = false }: { rows: ActivityRow[]; currency: "NGN" | "USD"; empty?: ReactNode; inCard?: boolean }) {
   if (!rows.length) return <>{empty ?? <MEmpty title="No Transaction Yet" />}</>;
   const groups = rows.reduce<[string, ActivityRow[]][]>((acc, r) => {
     const m = monthOf(r.date); const last = acc.at(-1);
@@ -109,9 +109,9 @@ export function MActivityList({ rows, currency, empty }: { rows: ActivityRow[]; 
   return (
     <div className="flex flex-col">
       {groups.map(([m, list], gi) => (
-        <section key={m} className={cx("px-4", gi > 0 && "mt-4 border-t-4 border-white pt-4")}>
+        <section key={m} className={cx(inCard ? "px-0" : "px-4", gi > 0 && (inCard ? "mt-5" : "mt-4 border-t-4 border-white pt-4"))}>
           <h2 className="flex items-center gap-[10px] text-[14px] font-medium text-[#171918]">{m.split(" ")[0]}<span className="h-px flex-1 bg-[#e4e4e4]" /></h2>
-          <ul className="mt-3 flex flex-col gap-4">
+          <ul className={cx("mt-3 flex flex-col", inCard ? "gap-5" : "gap-4")}>
             {list.map((r) => (
               <li key={r.id}>
                 <Link href={r.href ?? "/transactions"} className="flex items-center justify-between gap-3">
@@ -153,42 +153,105 @@ export function MDetails({ rows }: { rows: [string, ReactNode][] }) {
   );
 }
 
-/** Wallet card from the Destination carousel: icon, name/category, balance and target progress. */
+// Figma wallet cards (6458:9819 / 9878 / 9937): tint, solid icon tile and vuesax icon per wallet colour/category.
+const W_TINT: Record<string, [string, string, string]> = {
+  green: ["rgb(234,255,237)", "13.942%", "#0f9523"], orange: ["rgb(255,237,232)", "23.177%", "#fc4f24"], purple: ["rgb(240,229,255)", "27.652%", "#8a38f5"],
+  blue: ["rgb(234,246,255)", "20%", "#33a7f5"], pink: ["rgb(255,232,243)", "20%", "#e5307c"],
+};
+const W_ICON: Record<string, typeof Airplane> = { Vacation: Airplane, Emergency: Health, Investment: Wallet, Rent: Home2, Education: Teacher, Savings: Moneys, Other: Briefcase };
+export function MWalletTile({ w, size = 32 }: { w: { color: string; category: string }; size?: number }) {
+  const I = W_ICON[w.category] ?? Wallet;
+  return <span aria-hidden className="flex shrink-0 items-center justify-center rounded-[4.8px]" style={{ width: size, height: size, background: (W_TINT[w.color] ?? W_TINT.blue)[2] }}><I size={size * 0.7} color="#fff" /></span>;
+}
+/** Figma striped progress bar with glass knob (6458:9834). */
+export function MProgress({ pct, label }: { pct: number; label: string }) {
+  const p = Math.max(0, Math.min(100, pct));
+  return (
+    <div className="relative h-[25px] w-full" role="progressbar" aria-valuenow={p} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+      <div className="absolute inset-x-0 top-[3px] h-[17.36px] overflow-hidden rounded-[6.6px] bg-[#ecececab]">
+        <div className="h-full rounded-l-[6.6px]" style={{ width: `${p}%`, backgroundImage: "repeating-linear-gradient(-45deg, #121212 0 0.9px, #272727 0.9px 3.37px)" }} />
+      </div>
+      <span aria-hidden className="absolute top-0 size-[25px] -translate-x-1/2 rounded-full border-[0.7px] border-[#121212] bg-[#ffffff33] shadow-[0_0_0.7px_#00000040] backdrop-blur-[1px]" style={{ left: `clamp(12.5px, ${p}%, calc(100% - 12.5px))` }} />
+    </div>
+  );
+}
 export function MWalletCard({ w, currency, href }: { w: WalletWithBalance; currency: "NGN" | "USD"; href?: string }) {
-  const pct = w.target_minor ? Math.min(100, Math.round((w.balance / w.target_minor) * 100)) : null;
+  const pct = w.target_minor ? Math.min(100, Math.round((w.balance / w.target_minor) * 100)) : 0;
+  const [tint, stop] = W_TINT[w.color] ?? W_TINT.blue;
+  const created = new Date(w.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Africa/Lagos" }).replace(",", "");
   const body = (
-    <div className="flex h-full flex-col rounded-[16px] border border-[#d6edfd] bg-gradient-to-b from-[#eaf6ff] to-white p-4">
-      <div className="flex items-center gap-3"><WalletIcon w={w} /><span className="min-w-0"><span className="block truncate text-[16px] font-medium text-[#171918]">{w.name}</span><span className="text-[12px] text-[#6b6b6b]">{w.category}</span></span></div>
-      <p className="mt-5 text-[12px] text-[#6b6b6b]">Available Balance</p>
-      <p className="font-[family-name:var(--font-greet)] text-[28px] font-bold text-[#171918]">{formatMoney(w.balance, currency)}</p>
-      <div className="mt-auto pt-4">
-        <div className="flex justify-between text-[12px] text-[#555653]"><span>{w.target_minor ? `Target: ${formatMoney(w.target_minor, currency)}` : "No targeted amount"}</span>{pct !== null && <b className="font-medium">{pct}%</b>}</div>
-        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#e4e4e4]" role="progressbar" aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={`${w.name} progress`}><div className="h-full rounded-full bg-brand-500" style={{ width: `${pct ?? 0}%` }} /></div>
+    <div className="flex w-full flex-col gap-[10px] overflow-hidden rounded-[20px] border border-white p-3" style={{ backgroundImage: `linear-gradient(180deg, ${tint} ${stop}, transparent 100%), linear-gradient(90deg,#fff,#fff)` }}>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-[6px]"><MWalletTile w={w} />
+            <div className="flex min-w-0 flex-col gap-1"><p className="truncate text-[14px] font-medium text-black">{w.name}</p><p className="text-[12px] text-[#555653]">{w.category}</p></div>
+          </div>
+          <p className="shrink-0 text-[18px] text-[#171918]">{formatMoney(w.balance, currency)}</p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between text-[12px]"><span className="font-medium text-[#696969]">{w.target_minor ? `Target: ${formatMoney(w.target_minor, currency)}` : "No target set"}</span><span className="font-semibold text-black">{pct}%</span></div>
+          <MProgress pct={pct} label={`${w.name} progress`} />
+        </div>
+      </div>
+      <div className="flex flex-col gap-[10px]">
+        <span aria-hidden className="h-px w-full border-t border-dashed border-[#e7e7f4]" />
+        <div className="flex items-center justify-between">
+          <p className="flex gap-2 text-[14px] leading-[1.5] text-[#727272]"><span>Created:</span><span>{created}</span></p>
+          {href && <span className="flex items-center gap-1 text-[12px] font-medium leading-[1.4] text-[#121212]">View wallet<ArrowRight size={14} color="#121212" /></span>}
+        </div>
       </div>
     </div>
   );
-  return href ? <Link href={href} className="block h-full">{body}</Link> : body;
+  return href ? <Link href={href} className="block w-full">{body}</Link> : body;
 }
 
-/** "Linked Rule" card on wallet and beneficiary details. */
-export function MLinkedRule({ rule, value, modified, action }: { rule?: { name: string; method: "fixed" | "percent" }; value?: string; modified?: string; action?: ReactNode }) {
+/** Figma beneficiary row (6676:10578): name/bank, red "Next Split" + green date pill, light arrow. */
+export function MBenRow({ href, name, bank, next }: { href: string; name: string; bank: string; next: string }) {
   return (
-    <MCard className="p-4">
-      <h2 className="text-[16px] font-medium text-[#171918]">Linked Rule</h2>
-      {rule ? (
-        <div className="mt-3"><MDetails rows={[["Rule Name", rule.name], ["Allocation Method", rule.method === "fixed" ? "Fixed Amount" : "Percentage"], ["Allocation Value", value ?? ""], ["Last Modified", modified ?? ""]]} /></div>
-      ) : <p className="mt-2 text-[14px] text-[#6b6b6b]">No split rule sends money here yet.</p>}
-      {action && <div className="mt-4">{action}</div>}
-    </MCard>
+    <Link href={href} className="flex items-center justify-between gap-2 rounded-[12px] bg-white px-[10px] py-4">
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-col gap-1"><span className="truncate text-[14px] font-medium text-[#171918]">{name}</span><span className="truncate text-[12px] text-[#9e9e9e]">{bank}</span></span>
+        <span className="flex shrink-0 flex-col items-end gap-2"><span className="text-[14px] font-medium text-[#c65948]">Next Split</span><span className="inline-flex h-[21px] items-center rounded-[20px] bg-[#eef5f0] px-[6px] text-[12px] font-medium leading-[1.4] text-[#589e67]">{next}</span></span>
+      </span>
+      <ArrowRight size={18} color="#e4e4e4" className="shrink-0" />
+    </Link>
   );
 }
 
-/** Section title with an optional "See all" link. */
-export function MSection({ title, href, children }: { title: string; href?: string; children: ReactNode }) {
+/** Figma pager dots: 30px black active, 12px faint others. */
+export function MDots({ n, active = 0 }: { n: number; active?: number }) {
+  if (n < 2) return null;
+  return <div aria-hidden className="flex gap-[1.5px]">{Array.from({ length: n }, (_, i) => <i key={i} className={cx("h-1 rounded-full", i === active ? "w-[30px] bg-black" : "w-3 bg-[#0000001a]")} />)}</div>;
+}
+
+/** Figma "Linked Rule" block (6713:10841 / 6713:10871): label, bordered card, value + italic last-modified, blue Reconfigure button. */
+export function MLinkedRule({ value, modified, href, linked }: { value?: string; modified?: string; href: string; linked: boolean }) {
   return (
-    <section className="mt-5">
-      <div className="flex items-center justify-between px-4"><h2 className="text-[16px] font-medium text-[#171918]">{title}</h2>{href && <Link href={href} className="text-[14px] text-brand-500">See all</Link>}</div>
-      <div className="mt-2">{children}</div>
+    <section className="flex flex-col gap-[10px]">
+      <h2 className="text-[14px] font-medium text-[#171918]">Linked Rule</h2>
+      <div className="flex flex-col gap-2 rounded-[12px] border border-[#e4e4e4] bg-white p-3">
+        {linked ? (
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col gap-1"><p className="text-[12px] leading-6 text-[#4f4e55]">Allocation Method/Value</p><p className="text-[20px] font-semibold leading-5 tracking-[0.3px] text-[#121212]">{value}</p></div>
+            <p className="text-[12px] italic leading-5 tracking-[0.06px] text-[#727a90]">Last Modified: {modified}</p>
+          </div>
+        ) : <p className="text-[12px] leading-6 text-[#4f4e55]">No split rule sends money here yet.</p>}
+        <Link href={href} className="flex h-[37px] w-full items-center justify-center gap-2 rounded-[12px] border border-[#c2e5fc] bg-[#ebf6fe] px-[14px] text-[14px] leading-[1.3] text-[#33a7f5]">
+          <Refresh size={16} color="#33a7f5" />{linked ? "Reconfigure Rule" : "Create Rule"}
+        </Link>
+      </div>
+    </section>
+  );
+}
+/** "Nov, 21 2025" as written in the Figma linked-rule card. */
+export const figmaModified = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Africa/Lagos" }).replace(" ", ", ").replace(/, (\d{4})$/, " $1");
+
+/** Figma "Recent Activity" block: medium 14 title + blue "See all", 16px gap, white rounded-16 card. */
+export function MSection({ title, href, children, bare = false }: { title: string; href?: string; children: ReactNode; bare?: boolean }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between text-[14px]"><h2 className="font-medium text-[#171918]">{title}</h2>{href && <Link href={href} className="text-[#33a7f5]">See all</Link>}</div>
+      {bare ? children : <div className="rounded-[16px] bg-white px-[10px] py-3">{children}</div>}
     </section>
   );
 }
