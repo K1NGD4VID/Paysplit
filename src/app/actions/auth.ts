@@ -1,7 +1,9 @@
 "use server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { audit } from "@/lib/server/audit";
+import { issueEmailCode, verifyEmailCode } from "@/lib/server/email-otp";
 import { env } from "@/lib/server/env";
 import { notify } from "@/lib/server/notify";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
@@ -33,23 +35,58 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
 }
 
 export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
+  const fields = { firstName: String(fd.get("firstName") ?? ""), lastName: String(fd.get("lastName") ?? ""), email: String(fd.get("email") ?? "") };
   const parsed = z.object({
     firstName: z.string().trim().min(1, "Enter your first name").max(60),
     lastName: z.string().trim().min(1, "Enter your last name").max(60),
     email, password,
-    terms: z.literal("on", { message: "Accept the terms to continue" }),
   }).safeParse(Object.fromEntries(fd));
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
-  if (await limited("signup", parsed.data.email)) return { error: "Too many attempts. Try again later." };
+  if (!parsed.success) return { error: parsed.error.issues[0].message, fields };
+  if (await limited("signup", parsed.data.email)) return { error: "Too many attempts. Try again later.", fields };
   const sb = await supabaseServer();
   const { data, error } = await sb.auth.signUp({
     email: parsed.data.email, password: parsed.data.password,
-    options: { emailRedirectTo: `${env.appUrl}/auth/callback?next=/onboarding`, data: { first_name: parsed.data.firstName, last_name: parsed.data.lastName } },
+    options: { emailRedirectTo: `${env.appUrl}/auth/callback?next=/welcome`, data: { first_name: parsed.data.firstName, last_name: parsed.data.lastName } },
   });
-  if (error) return { error: error.message };
+  if (error) return { error: error.message, fields };
+  // Supabase returns a user with no identities when the email is already registered.
+  if (data.user && !data.user.identities?.length) return { error: "An account with this email already exists. Sign in instead.", fields };
   if (data.user) await audit(data.user.id, "auth.signup", "user", data.user.id);
-  if (data.session) redirect("/onboarding");
-  return { ok: "Check your email to confirm your account, then sign in." };
+  if (!data.session || !data.user) return { ok: "Check your email to confirm your account, then sign in." };
+  await sendCode(data.user.id, parsed.data.email, parsed.data.firstName);
+  redirect("/verify-email");
+}
+
+async function sendCode(userId: string, to: string, firstName: string) {
+  const r = await issueEmailCode(userId, to, firstName);
+  const jar = await cookies();
+  if (r.sandboxCode) jar.set("ps_sandbox_code", r.sandboxCode, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 600, path: "/verify-email" });
+  else jar.delete("ps_sandbox_code");
+  return r;
+}
+
+export async function confirmEmailCode(_: FormState, fd: FormData): Promise<FormState> {
+  const code = String(fd.get("code") ?? "").replace(/\D/g, "");
+  if (code.length !== 6) return { error: "Enter the 6-digit code from your email." };
+  const sb = await supabaseServer();
+  const { data } = await sb.auth.getUser();
+  if (!data.user) redirect("/login");
+  if (!(await rateLimit(`otp:id:${data.user.id}`, 10, 600))) return { error: "Too many attempts. Try again in 10 minutes." };
+  const r = await verifyEmailCode(data.user.id, code);
+  if ("error" in r) return { error: r.error };
+  await audit(data.user.id, "auth.email_verified", "user", data.user.id);
+  (await cookies()).delete("ps_sandbox_code");
+  redirect("/welcome");
+}
+
+export async function resendEmailCode(): Promise<FormState> {
+  const sb = await supabaseServer();
+  const { data } = await sb.auth.getUser();
+  if (!data.user?.email) redirect("/login");
+  if (!(await rateLimit(`otp-resend:id:${data.user.id}`, 3, 600))) return { error: "You've asked for a few codes already. Wait a few minutes and try again." };
+  const first = String(data.user.user_metadata?.first_name ?? "");
+  const r = await sendCode(data.user.id, data.user.email, first);
+  return { ok: r.sent ? `We sent a new code to ${data.user.email}.` : "A new code is ready." };
 }
 
 export async function requestPasswordReset(_: FormState, fd: FormData): Promise<FormState> {

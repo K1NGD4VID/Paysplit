@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/dashboard", "/onboarding", "/kyc", "/transactions", "/destinations", "/split-rules", "/settings", "/analytics", "/notifications", "/admin"];
+const PROTECTED = ["/dashboard", "/onboarding", "/kyc", "/transactions", "/destinations", "/split-rules", "/settings", "/analytics", "/notifications", "/admin", "/verify-email", "/welcome"];
 
 // Refreshes the Supabase session cookie and keeps signed-out users out of app routes.
 export async function proxy(req: NextRequest) {
@@ -32,6 +32,11 @@ export async function proxy(req: NextRequest) {
     const to = req.nextUrl.clone();
     to.pathname = "/login";
     to.search = `?next=${encodeURIComponent(path)}`;
+    return NextResponse.redirect(to);
+  }
+  // New sign-ups must enter the emailed code before using the app.
+  if (data.user?.app_metadata?.email_otp && path !== "/verify-email" && PROTECTED.some((p) => path === p || path.startsWith(p + "/"))) {
+    const to = req.nextUrl.clone(); to.pathname = "/verify-email"; to.search = "";
     return NextResponse.redirect(to);
   }
   if (data.user && (path === "/login" || path === "/signup")) {

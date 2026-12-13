@@ -1,12 +1,13 @@
-import { Logo } from "@/components/Logo";
-import Link from "next/link";
+import { Hero } from "@/components/marketing/Hero";
 
+// Figma "Authentication" (node 6101:33312): every auth step is a modal over the landing page,
+// which sits behind a 40% black scrim.
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-dvh bg-[radial-gradient(ellipse_at_bottom_left,#0F324A_0%,#0b0b0b_60%)]">
-      <header className="px-6 py-6 sm:px-12"><Link href="/" aria-label="PaySplit home"><Logo light /></Link></header>
-      <main id="main" className="grid place-items-center px-4 pb-16 pt-6">
-        <div className="w-full max-w-[540px] rounded-3xl bg-white shadow-2xl">{children}</div>
+    <div className="relative min-h-dvh bg-black">
+      <div inert aria-hidden className="pointer-events-none"><Hero /></div>
+      <main id="main" className="fixed inset-0 z-40 overflow-y-auto bg-black/40 shadow-[0_0_1px_rgba(0,0,0,.25)]">
+        <div className="flex min-h-full items-center justify-center px-4 py-10">{children}</div>
       </main>
     </div>
   );
