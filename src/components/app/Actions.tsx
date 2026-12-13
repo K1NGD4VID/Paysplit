@@ -48,7 +48,7 @@ export function CreateWalletButton({ variant = "primary", label = "Create Wallet
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="lg" className="w-full sm:w-auto" variant={variant === "dark" ? "primary" : variant} onClick={() => setOpen(true)}><Plus size={18} />{label}</Button>
+      <Button size="lg" className="w-full whitespace-nowrap !px-3 sm:w-auto sm:!px-6" variant={variant === "dark" ? "primary" : variant} onClick={() => setOpen(true)}><Plus size={18} />{label}</Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Create New Wallet" subtitle="A wallet is an internal savings pocket funded by your split rules.">
         <WalletForm offerRule onDone={() => setOpen(false)} />
       </Modal>
@@ -62,7 +62,7 @@ export function RunNowButton({ disabled, reason }: { disabled?: boolean; reason?
   const router = useRouter();
   return (
     <div className="flex w-full flex-col items-end gap-2 sm:w-auto">
-      <Button variant="dark" size="lg" className="w-full sm:w-auto" disabled={disabled || pending} title={reason} onClick={() => start(async () => { setMsg(await runNow(crypto.randomUUID())); router.refresh(); })}>
+      <Button variant="dark" size="lg" className="w-full whitespace-nowrap !px-3 sm:w-auto sm:!px-6" disabled={disabled || pending} title={reason} onClick={() => start(async () => { setMsg(await runNow(crypto.randomUUID())); router.refresh(); })}>
         <Play size={16} />{pending ? "Running…" : "Run split now"}
       </Button>
       {msg && <span role="status" className={`text-sm ${msg.error ? "text-red-300" : "text-green-300"}`}>{msg.error ?? msg.ok}</span>}

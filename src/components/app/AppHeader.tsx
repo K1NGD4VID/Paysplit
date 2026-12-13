@@ -49,6 +49,7 @@ export function AppHeader({ name, fullName, email, kyc, account, notifications, 
   const matches = sections.filter((x) => !q.trim() || x.label.toLowerCase().includes(q.trim().toLowerCase()));
   const go = (href: string) => { setOpen(null); setQ(""); router.push(href); };
   return (
+    <>
     <header className="sticky top-0 z-30 border-b border-ink-100 bg-white/95 backdrop-blur no-print">
       <div ref={ref} className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-9">
         <Link href={admin ? "/admin" : "/dashboard"} aria-label="PaySplit home"><Logo /></Link>
@@ -134,23 +135,24 @@ export function AppHeader({ name, fullName, email, kyc, account, notifications, 
           )}
         </div>
       </div>
-      {admin ? (
-        <nav aria-label="Primary mobile" className="flex overflow-x-auto border-t border-ink-100 md:hidden">
-          {nav.map((n) => <Link key={n.href} href={n.href} className={cx("whitespace-nowrap px-4 py-3 text-sm", path.startsWith(n.href) ? "font-semibold text-brand-600" : "text-ink-700")}>{n.label}</Link>)}
-        </nav>
-      ) : (
-        <nav aria-label="Primary mobile" className="fixed inset-x-3 bottom-3 z-40 rounded-[20px] border border-white/10 bg-[#0F1A22]/95 p-1.5 shadow-[0_12px_32px_rgba(0,0,0,.28)] backdrop-blur md:hidden" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
-          <ul className="grid grid-cols-4">
-            {tabs.map(({ href, label, I }) => {
-              const active = href === "/dashboard" ? path === href : path.startsWith(href);
-              return (
-                <li key={href}><Link href={href} aria-current={active ? "page" : undefined} className={cx("flex flex-col items-center gap-1 rounded-[14px] py-2 text-[11px]", active ? "bg-white/10 font-semibold text-white" : "text-white/60")}>
-                  <I size={20} className={active ? "text-brand-400" : undefined} />{label}</Link></li>
-              );
-            })}
-          </ul>
-        </nav>
-      )}
     </header>
+      {admin ? (
+      <nav aria-label="Primary mobile" className="flex overflow-x-auto border-t border-ink-100 md:hidden">
+        {nav.map((n) => <Link key={n.href} href={n.href} className={cx("whitespace-nowrap px-4 py-3 text-sm", path.startsWith(n.href) ? "font-semibold text-brand-600" : "text-ink-700")}>{n.label}</Link>)}
+      </nav>
+    ) : (
+      <nav aria-label="Primary mobile" className="fixed inset-x-3 bottom-3 z-40 rounded-[20px] border border-white/10 bg-[#0F1A22]/95 p-1.5 shadow-[0_12px_32px_rgba(0,0,0,.28)] backdrop-blur md:hidden" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
+        <ul className="grid grid-cols-4">
+          {tabs.map(({ href, label, I }) => {
+            const active = href === "/dashboard" ? path === href : path.startsWith(href);
+            return (
+              <li key={href}><Link href={href} aria-current={active ? "page" : undefined} className={cx("flex flex-col items-center gap-1 rounded-[14px] py-2 text-[11px]", active ? "bg-white/10 font-semibold text-white" : "text-white/60")}>
+                <I size={20} className={active ? "text-brand-400" : undefined} />{label}</Link></li>
+            );
+          })}
+        </ul>
+      </nav>
+    )}
+    </>
   );
 }

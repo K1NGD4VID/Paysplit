@@ -67,8 +67,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </Link>
           )}
           <div className="grid w-full grid-cols-2 items-start gap-3 sm:flex sm:w-auto sm:flex-wrap">
-            {doneCount < steps.length && <SetupChecklistButton {...checklist} className="w-full sm:w-auto" />}
-            <ButtonLink href="/api/export/statement" prefetch={false} variant="dark" size="lg" className="w-full sm:w-auto">Export <Share size={16} /></ButtonLink>
+            {doneCount < steps.length && <SetupChecklistButton {...checklist} className="w-full whitespace-nowrap !px-3 sm:w-auto sm:!px-6" />}
+            <ButtonLink href="/api/export/statement" prefetch={false} variant="dark" size="lg" className="w-full whitespace-nowrap !px-3 sm:w-auto sm:!px-6">Export <Share size={16} /></ButtonLink>
             <RunNowButton disabled={!kycOk || d.main.heldCount === 0} reason={!kycOk ? "Complete KYC first" : "No new income to split"} />
             <CreateWalletButton />
           </div>
@@ -78,7 +78,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="mx-auto max-w-[1440px] px-4 sm:px-9">
         <div className="mt-5 flex flex-col gap-3">
           {doneCount < steps.length && (
-            <section aria-label="Complete onboarding" className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-brand-150 bg-[linear-gradient(90deg,#F3FAFF_0%,#fff_100%)] px-5 py-4">
+            <section aria-label="Complete onboarding" className="flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center rounded-[20px] border border-brand-150 bg-[linear-gradient(90deg,#F3FAFF_0%,#fff_100%)] px-5 py-4">
               <div className="min-w-0 flex-1">
                 <p className="font-[family-name:var(--font-display)] font-semibold text-ink-850">Complete Onboarding · {doneCount} of {steps.length} done</p>
                 <p className="mt-0.5 text-sm text-ink-700">{me.kyc_status === "rejected" ? "We couldn't verify your identity. Try again to start moving money." : me.kyc_status === "in_review" ? "Your identity check is in progress. Finish the selfie step to start moving money." : "Prepare your account for salary deposits and splits."}</p>
@@ -88,8 +88,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-600">{steps.map((x) => <li key={x.label} className={cx(x.done && "text-ink-850")}>{x.done ? "✓" : "○"} {x.label}</li>)}</ul>
               </div>
               {steps.slice(1).every((x) => x.done)
-                ? <ButtonLink href="/kyc" size="lg">{me.kyc_status === "rejected" ? "Try KYC again" : "Complete KYC"}</ButtonLink>
-                : <SetupChecklistButton {...checklist} variant="primary" label="Complete Onboarding" />}
+                ? <ButtonLink href="/kyc" size="lg" className="w-full sm:w-auto">{me.kyc_status === "rejected" ? "Try KYC again" : "Complete KYC"}</ButtonLink>
+                : <SetupChecklistButton {...checklist} variant="primary" label="Complete Onboarding" className="w-full sm:w-auto" />}
             </section>
           )}
           {d.main.heldCount > 0 && kycOk && <Alert tone="info">{formatMoney(d.main.heldMinor, ccy)} is waiting to be split{me.pay_cycle_mode === "fixed_day" ? ` on day ${me.payday_day}` : ""}.</Alert>}
@@ -109,8 +109,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <StatCard href="/split-rules" title="Split Allocation" value={formatMoney(d.allocated, ccy)} left={`${d.active.length} Split running`} right={d.base ? <span className="text-success">↑ {pctOfSalary}% of Salary</span> : <span className="text-ink-600">Set salary</span>} sub={hasIncome ? undefined : "Planned per month"} />
           <StatCard href="/destinations" title="Total in Wallets" value={formatMoney(d.walletTotal, ccy)} left="Active wallets" right={`${d.wallets.filter((w) => w.target_minor).length} Target wallets`} />
           <div className="card-glow flex flex-col rounded-[20px] p-5">
-            <span className="flex items-center justify-between text-ink-850">Expected Next Split Run<EditPaydayButton payday={me.payday_day} cycle={me.pay_cycle_mode} className="!h-8 !px-2 text-xs" /></span>
-            <span className="mt-5 text-3xl font-medium">{nextDate.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</span>
+            <span className="flex items-center justify-between gap-2 text-ink-850">Expected Next Split Run<EditPaydayButton payday={me.payday_day} cycle={me.pay_cycle_mode} className="!h-8 shrink-0 whitespace-nowrap !px-2 text-xs" /></span>
+            <span className="mt-6 whitespace-nowrap text-[26px] font-medium">{nextDate.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</span>
             <span className="mt-2 flex items-center justify-between text-sm text-ink-700"><span>Fund Status:</span>
               {hasIncome
                 ? <span className={cx("rounded-full px-2 py-0.5 text-xs", d.fundReady ? "bg-[#E8F8EC] text-[#1F8A3A]" : "bg-[#FFF4E8] text-[#B54708]")}>{d.fundReady ? "Available" : "Short of planned splits"}</span>
