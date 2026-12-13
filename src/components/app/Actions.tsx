@@ -3,7 +3,7 @@ import { Eye, EyeOff, Play, Plus, RefreshCw, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { retry, runNow, saveWallet, simulateSalary } from "@/app/actions/app";
-import { Alert, Button, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, ButtonRow, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 import { Modal } from "@/components/ui/Modal";
 
@@ -22,9 +22,11 @@ function useCloseOnOk(state: { ok?: string } | undefined, close: () => void) {
   useEffect(() => { if (state?.ok) { const t = setTimeout(() => { close(); router.refresh(); }, 700); return () => clearTimeout(t); } }, [state, close, router]);
 }
 
-export function WalletForm({ wallet, onDone }: { wallet?: { id: string; name: string; category: string; color: string; target_minor: number | null }; onDone: () => void }) {
+export function WalletForm({ wallet, onDone, offerRule = false }: { wallet?: { id: string; name: string; category: string; color: string; target_minor: number | null }; onDone: () => void; offerRule?: boolean }) {
   const [state, action] = useActionState(saveWallet, undefined);
-  useCloseOnOk(state, onDone);
+  const router = useRouter();
+  useCloseOnOk(state?.id ? undefined : state, onDone);
+  useEffect(() => { if (state?.id) router.push(`/split-rules?newRule=${state.id}`); }, [state, router]);
   return (
     <form action={action} className="flex flex-col gap-4">
       <FormMessage state={state} />
@@ -35,7 +37,9 @@ export function WalletForm({ wallet, onDone }: { wallet?: { id: string; name: st
         <Field label="Colour" htmlFor="w-color"><Select id="w-color" name="color" defaultValue={wallet?.color ?? "green"}>{["green", "orange", "purple", "blue", "pink"].map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}</Select></Field>
       </div>
       <Field label="Savings target (optional)" htmlFor="w-target" hint="We'll show progress towards this amount."><Input id="w-target" name="target" inputMode="decimal" defaultValue={wallet?.target_minor ? String(wallet.target_minor / 100) : ""} placeholder="e.g 1,500,000" /></Field>
-      <SubmitButton size="lg" className="mt-2 w-full">{wallet ? "Save wallet" : "Create wallet"}</SubmitButton>
+      {offerRule && !wallet
+        ? <ButtonRow><SubmitButton variant="ghost" size="lg">Create wallet</SubmitButton><SubmitButton size="lg" name="then" value="rule">Save &amp; Create Rule</SubmitButton></ButtonRow>
+        : <SubmitButton size="lg" className="mt-2 w-full">{wallet ? "Save wallet" : "Create wallet"}</SubmitButton>}
     </form>
   );
 }
@@ -44,9 +48,9 @@ export function CreateWalletButton({ variant = "primary", label = "Create Wallet
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="lg" variant={variant === "dark" ? "primary" : variant} onClick={() => setOpen(true)}><Plus size={18} />{label}</Button>
+      <Button size="lg" className="w-full sm:w-auto" variant={variant === "dark" ? "primary" : variant} onClick={() => setOpen(true)}><Plus size={18} />{label}</Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Create New Wallet" subtitle="A wallet is an internal savings pocket funded by your split rules.">
-        <WalletForm onDone={() => setOpen(false)} />
+        <WalletForm offerRule onDone={() => setOpen(false)} />
       </Modal>
     </>
   );
@@ -57,8 +61,8 @@ export function RunNowButton({ disabled, reason }: { disabled?: boolean; reason?
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>();
   const router = useRouter();
   return (
-    <div className="flex flex-col items-end gap-2">
-      <Button variant="dark" size="lg" disabled={disabled || pending} title={reason} onClick={() => start(async () => { setMsg(await runNow(crypto.randomUUID())); router.refresh(); })}>
+    <div className="flex w-full flex-col items-end gap-2 sm:w-auto">
+      <Button variant="dark" size="lg" className="w-full sm:w-auto" disabled={disabled || pending} title={reason} onClick={() => start(async () => { setMsg(await runNow(crypto.randomUUID())); router.refresh(); })}>
         <Play size={16} />{pending ? "Running…" : "Run split now"}
       </Button>
       {msg && <span role="status" className={`text-sm ${msg.error ? "text-red-300" : "text-green-300"}`}>{msg.error ?? msg.ok}</span>}

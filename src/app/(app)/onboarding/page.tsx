@@ -11,11 +11,11 @@ export default async function Onboarding() {
   return (
     <div className="py-10">
       <SetupChecklist
-        done={[!!me.monthly_salary_minor && !!me.employer, wallets.length > 0, bens.length > 0 || rules.length > 0, rules.some((r) => r.active)]}
+        done={[!!me.monthly_salary_minor && !!me.employer, wallets.length > 0, bens.length > 0 || rules.length > 0, rules.length > 0]}
         income={{ employer: me.employer ?? "", salary: me.monthly_salary_minor, payday: me.payday_day, cycle: me.pay_cycle_mode }}
         wallets={wallets.map((w) => ({ id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, me.currency)})` }))}
         beneficiaries={bens.map((b) => ({ id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}` }))}
-        banks={banks} currency={me.currency} />
+        banks={banks} currency={me.currency} kycApproved={me.kyc_status === "approved"} />
     </div>
   );
 }

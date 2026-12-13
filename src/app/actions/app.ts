@@ -1,6 +1,5 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { parseMajor } from "@/lib/core/money";
 import { validateRuleSet } from "@/lib/core/split-engine";
@@ -181,6 +180,8 @@ export async function saveWallet(_: FormState, fd: FormData): Promise<FormState>
       const acct = await createWalletAccount(me.id, me.currency, v.name);
       const w = must(await db().from("wallets").insert({ user_id: me.id, ledger_account_id: acct, name: v.name, category: v.category, color: v.color, target_minor: target }).select("id").single(), "wallet");
       await audit(me.id, "wallet.create", "wallet", w.id);
+      revalidatePath("/", "layout");
+      return { ok: "Wallet saved", id: fd.get("then") === "rule" ? `wallet:${w.id}` : undefined };
     }
     revalidatePath("/", "layout");
     return { ok: "Wallet saved" };
@@ -215,14 +216,15 @@ export async function saveBeneficiary(_: FormState, fd: FormData): Promise<FormS
       bankName: z.string().trim().min(2).max(80),
       accountNumber: z.string().trim().max(254),
       category: z.enum(["Family Support", "Food & Drinks", "Bills", "Rent", "Tithe", "Tax", "Business", "Other"]),
+      narration: z.string().trim().max(80, "Keep the narration under 80 characters").optional(),
     }).parse(Object.fromEntries(fd));
     if (me.country === "NG" ? !/^\d{10}$/.test(v.accountNumber) : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.accountNumber))
       return { error: me.country === "NG" ? "Account number must be 10 digits" : "Enter the recipient's PayPal email" };
     const resolved = await paymentsFor(me.country).resolveAccount(v.bankCode, v.accountNumber);
-    const b = must(await db().from("beneficiaries").insert({ user_id: me.id, name: v.name, kind: v.kind, bank_code: v.bankCode, bank_name: v.bankName, account_number: v.accountNumber, account_name: resolved.accountName, category: v.category }).select("id").single(), "beneficiary");
+    const b = must(await db().from("beneficiaries").insert({ user_id: me.id, name: v.name, kind: v.kind, bank_code: v.bankCode, bank_name: v.bankName, account_number: v.accountNumber, account_name: resolved.accountName, category: v.category, narration: v.narration || null }).select("id").single(), "beneficiary");
     await audit(me.id, "beneficiary.create", "beneficiary", b.id, { bank: v.bankCode });
     revalidatePath("/", "layout");
-    return { ok: "Beneficiary added" };
+    return { ok: "Beneficiary added", id: fd.get("then") === "rule" ? `beneficiary:${b.id}` : undefined };
   } catch (e) { return fail(e); }
 }
 
@@ -261,26 +263,50 @@ export async function saveRule(_: FormState, fd: FormData): Promise<FormState> {
     const table = v.destType === "wallet" ? "wallets" : "beneficiaries";
     const { data: dest } = await db().from(table).select("id").eq("id", v.destId).eq("user_id", me.id).eq("archived", false).maybeSingle();
     if (!dest) return { error: "Choose a valid destination" };
-    const existing = must(await db().from("split_rules").select("*").eq("user_id", me.id).eq("active", true), "rules") as SplitRule[];
-    const others = existing.filter((r) => r.id !== v.id);
-    const check = validateRuleSet([...others.map((r) => ({ method: r.method, value: Number(r.value) })), { method: v.method, value }], me.monthly_salary_minor);
-    if (!check.ok) return { error: check.errors.join(" ") };
+    const all = must(await db().from("split_rules").select("*").eq("user_id", me.id), "rules") as SplitRule[];
+    const current = all.find((r) => r.id === v.id);
+    // New rules start as drafts; only rules that will actually run are checked against the active set.
+    const willRun = !!current?.active;
+    const others = all.filter((r) => r.active && r.id !== v.id);
+    if (willRun) {
+      const check = validateRuleSet([...others.map((r) => ({ method: r.method, value: Number(r.value) })), { method: v.method, value }], me.monthly_salary_minor);
+      if (!check.ok) return { error: check.errors.join(" ") };
+    }
     const row = { name: v.name, priority: v.priority, dest_type: v.destType, wallet_id: v.destType === "wallet" ? v.destId : null, beneficiary_id: v.destType === "beneficiary" ? v.destId : null, method: v.method, value };
     if (v.id) {
       must(await db().from("split_rules").update(row).eq("id", v.id).eq("user_id", me.id).select("id").single(), "rule update");
       await audit(me.id, "rule.update", "split_rule", v.id, row);
     } else {
-      const r = must(await db().from("split_rules").insert({ ...row, user_id: me.id }).select("id").single(), "rule");
+      const r = must(await db().from("split_rules").insert({ ...row, user_id: me.id, active: false, draft: true }).select("id").single(), "rule");
       await audit(me.id, "rule.create", "split_rule", r.id, row);
+      revalidatePath("/", "layout");
+      return { ok: "Saved as draft. Activate it when you're ready.", id: r.id };
     }
     revalidatePath("/", "layout");
     return { ok: "Rule saved" };
   } catch (e) { return fail(e); }
 }
 
+/** Draft → active. Needs approved KYC and a rule set that still fits the salary. */
+export async function activateRule(id: string): Promise<FormState> {
+  const me = await requireUser();
+  if (!z.string().uuid().safeParse(id).success) return { error: "Bad request" };
+  if (me.kyc_status !== "approved") return { error: "Complete identity and liveness checks before activating a split rule." };
+  const rules = must(await db().from("split_rules").select("*").eq("user_id", me.id), "rules") as SplitRule[];
+  if (!rules.some((r) => r.id === id)) return { error: "Rule not found" };
+  const check = validateRuleSet(rules.filter((r) => r.active || r.id === id).map((r) => ({ method: r.method, value: Number(r.value) })), me.monthly_salary_minor);
+  if (!check.ok) return { error: check.errors.join(" ") };
+  await db().from("split_rules").update({ active: true, draft: false }).eq("id", id).eq("user_id", me.id);
+  await audit(me.id, "rule.activate", "split_rule", id);
+  revalidatePath("/", "layout");
+  return { ok: "Rule activated" };
+}
+
 export async function toggleRule(id: string, active: boolean): Promise<FormState> {
   const me = await requireUser();
   if (active) {
+    const target = must(await db().from("split_rules").select("draft").eq("id", id).eq("user_id", me.id).single(), "rule") as { draft: boolean };
+    if (target.draft) return activateRule(id);
     const rules = must(await db().from("split_rules").select("*").eq("user_id", me.id), "rules") as SplitRule[];
     const next = rules.filter((r) => r.active || r.id === id).map((r) => ({ method: r.method, value: Number(r.value) }));
     const check = validateRuleSet(next, me.monthly_salary_minor);
@@ -330,6 +356,17 @@ export async function simulateSalary(_: FormState, fd: FormData): Promise<FormSt
     revalidatePath("/", "layout");
     if (r.duplicate) return { error: "Duplicate pay-in" };
     return { ok: r.run ? `Income received. ${r.run.message}` : "Income received. It will split on your pay day." };
+  } catch (e) { return fail(e); }
+}
+
+export async function savePayday(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const me = await requireUser();
+    const v = z.object({ payday: z.coerce.number().int().min(1).max(28), cycle: z.enum(["each_payin", "fixed_day"]) }).parse(Object.fromEntries(fd));
+    await db().from("profiles").update({ payday_day: v.payday, pay_cycle_mode: v.cycle }).eq("id", me.id);
+    await audit(me.id, "profile.payday", "profile", me.id, v);
+    revalidatePath("/", "layout");
+    return { ok: "Payday saved" };
   } catch (e) { return fail(e); }
 }
 

@@ -3,12 +3,12 @@ import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { archiveBeneficiary, archiveWallet, lookupAccount, saveBeneficiary } from "@/app/actions/app";
-import { Alert, Button, Field, Input, Select } from "@/components/ui";
+import { Alert, Button, ButtonRow, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 import { Modal } from "@/components/ui/Modal";
 import { WalletForm } from "./Actions";
 
-export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: string }[] }) {
+export function AddBeneficiaryButton({ banks, offerRule = true }: { banks: { code: string; name: string }[]; offerRule?: boolean }) {
   const paypal = banks.length === 1 && banks[0].code === "PAYPAL";
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(saveBeneficiary, undefined);
@@ -17,7 +17,10 @@ export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: s
   const [resolved, setResolved] = useState<{ name?: string; error?: string }>();
   const [checking, start] = useTransition();
   const router = useRouter();
-  useEffect(() => { if (state?.ok) { const t = setTimeout(() => { setOpen(false); router.refresh(); }, 600); return () => clearTimeout(t); } }, [state, router]);
+  useEffect(() => {
+    if (state?.id) { router.push(`/split-rules?newRule=${state.id}`); return; }
+    if (state?.ok) { const t = setTimeout(() => { setOpen(false); router.refresh(); }, 600); return () => clearTimeout(t); }
+  }, [state, router]);
   const check = (b: string, a: string) => {
     setResolved(undefined);
     if (b && (paypal ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(a) : /^\d{10}$/.test(a))) start(async () => setResolved(await lookupAccount(b, a)));
@@ -45,7 +48,10 @@ export function AddBeneficiaryButton({ banks }: { banks: { code: string; name: s
           </Field>
           <p id="b-acct-name" aria-live="polite" className="-mt-2 text-sm text-success">{checking ? <span className="text-ink-600">Checking account…</span> : resolved?.name}</p>
           <Field label="Category" htmlFor="b-cat"><Select id="b-cat" name="category">{["Family Support", "Food & Drinks", "Bills", "Rent", "Tithe", "Tax", "Business", "Other"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
-          <SubmitButton size="lg" className="w-full" disabled={!resolved?.name}>Save beneficiary</SubmitButton>
+          <Field label="Payment narration / reference note" htmlFor="b-note" hint="Shown on their bank statement with each transfer. Optional."><Input id="b-note" name="narration" maxLength={80} placeholder="e.g. Monthly allowance from Fuhad" /></Field>
+          {offerRule
+            ? <ButtonRow><SubmitButton variant="ghost" size="lg" disabled={!resolved?.name}>Save</SubmitButton><SubmitButton size="lg" name="then" value="rule" disabled={!resolved?.name}>Save &amp; Create Rule</SubmitButton></ButtonRow>
+            : <SubmitButton size="lg" className="w-full" disabled={!resolved?.name}>Save beneficiary</SubmitButton>}
         </form>
       </Modal>
     </>

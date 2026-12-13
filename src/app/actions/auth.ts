@@ -9,7 +9,7 @@ import { notify } from "@/lib/server/notify";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { supabaseServer } from "@/lib/server/supabase";
 
-export type FormState = { error?: string; ok?: string; fields?: Record<string, string> } | undefined;
+export type FormState = { error?: string; ok?: string; id?: string; fields?: Record<string, string> } | undefined;
 
 const email = z.string().trim().toLowerCase().email("Enter a valid email");
 const password = z.string().min(8, "Use at least 8 characters").max(72).regex(/[A-Za-z]/, "Include a letter").regex(/\d/, "Include a number");
@@ -42,6 +42,7 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     email, password,
   }).safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message, fields };
+  if (fd.has("confirmPassword") && fd.get("confirmPassword") !== parsed.data.password) return { error: "Passwords don't match", fields };
   if (await limited("signup", parsed.data.email)) return { error: "Too many attempts. Try again later.", fields };
   const sb = await supabaseServer();
   const { data, error } = await sb.auth.signUp({

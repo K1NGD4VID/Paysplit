@@ -72,6 +72,9 @@ function Basics({ country, phone, onDone }: { country: string; phone: string; on
   const [c, setC] = useState(country || "NG");
   useEffect(() => { if (state?.ok) onDone(c); }, [state, onDone, c]);
   const dial: Record<string, string> = { NG: "+234", GH: "+233", KE: "+254", US: "+1", GB: "+44", ZA: "+27" };
+  // Stored as E.164; the box beside the country code shows only the local part.
+  const [local, setLocal] = useState(() => { const code = dial[country || "NG"]; return phone.startsWith(code) ? phone.slice(code.length) : phone.replace(/^\+/, ""); });
+  const e164 = local ? dial[c] + local.replace(/\D/g, "").replace(/^0/, "") : "";
   return (
     <form action={action} className="flex h-full flex-col">
       <h2 className="text-2xl text-ink-850">Profile Basics</h2>
@@ -85,10 +88,10 @@ function Basics({ country, phone, onDone }: { country: string; phone: string; on
         </Field>
         {c !== "NG" && <Alert tone="info">Outside Nigeria we use the global track: an ID document plus a selfie, and USD via PayPal.</Alert>}
         <Field label="Mobile Phone Number" htmlFor="phone">
-          <div className="flex rounded-xl border border-ink-150 focus-within:border-brand-500">
+          <div className="flex rounded-[12px] border border-[#D0D5DD] focus-within:border-brand-500">
             <span className="flex items-center border-r border-ink-150 px-3 text-ink-700">{dial[c]}</span>
-            <input id="phone" name="phone" required inputMode="tel" autoComplete="tel" defaultValue={phone} placeholder="803 456 7890" className="h-12 flex-1 rounded-r-xl px-3 outline-none"
-              onBlur={(e) => { const d = e.target.value.replace(/\D/g, ""); if (d && !e.target.value.startsWith("+")) e.target.value = dial[c] + d.replace(/^0/, ""); }} />
+            <input type="hidden" name="phone" value={e164} />
+            <input id="phone" required inputMode="tel" autoComplete="tel-national" value={local} onChange={(e) => setLocal(e.target.value.replace(/[^\d\s]/g, ""))} placeholder="803 456 7890" className="h-[58px] flex-1 rounded-r-[12px] px-3 outline-none" />
           </div>
         </Field>
       </div>

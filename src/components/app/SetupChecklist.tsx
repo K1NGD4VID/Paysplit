@@ -1,8 +1,8 @@
 "use client";
-import { Briefcase, Check, FileText, PiggyBank, Split } from "lucide-react";
+import { ArrowRight, Briefcase, Check, FileText, PiggyBank, ShieldCheck, Split, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { saveIncome } from "@/app/actions/app";
 import { Button, ButtonLink, cx, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
@@ -17,7 +17,7 @@ const STEPS = [
 
 export function SetupChecklist(p: {
   done: boolean[]; income: { employer: string; salary: number; payday: number; cycle: string };
-  wallets: DestOpt[]; beneficiaries: DestOpt[]; banks: { code: string; name: string }[]; currency?: "NGN" | "USD";
+  wallets: DestOpt[]; beneficiaries: DestOpt[]; banks: { code: string; name: string }[]; currency?: "NGN" | "USD"; kycApproved?: boolean; onClose?: () => void;
 }) {
   const first = p.done.findIndex((d) => !d);
   const [step, setStep] = useState(first === -1 ? 3 : first);
@@ -30,9 +30,10 @@ export function SetupChecklist(p: {
   }, undefined);
   const allDone = p.done.every(Boolean);
   return (
-    <div className="mx-auto max-w-[680px] overflow-hidden rounded-3xl border border-ink-100 bg-white shadow-sm">
-      <div className="bg-gradient-to-b from-ink-50 to-white px-6 pt-8 text-center">
-        <h1 className="text-2xl font-medium">Configure your Salary Partitions</h1>
+    <div className="relative mx-auto max-w-[680px] overflow-hidden rounded-[20px] border border-ink-100 bg-white shadow-sm">
+      {p.onClose && <button type="button" onClick={p.onClose} aria-label="Close" className="absolute right-5 top-5 z-10 rounded-lg p-1 text-ink-700 hover:bg-ink-50"><X size={20} /></button>}
+      <div className="modal-band px-6 pt-11 text-center">
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold">Configure your Salary Partitions</h1>
         <p className="mt-1 text-sm text-ink-700">Complete 4 steps to activate automated payroll distribution.</p>
         <ol className="mt-6 grid grid-cols-4">
           {STEPS.map(({ t, s, I }, i) => (
@@ -80,18 +81,25 @@ export function SetupChecklist(p: {
           <div className="flex flex-col gap-4">
             <h2 className="font-medium">Add the people you pay</h2>
             <p className="text-sm text-ink-700">{p.beneficiaries.length ? `Saved: ${p.beneficiaries.map((b) => b.label.split(" ·")[0]).join(", ")}.` : "Family, landlord, a business. Optional if you only save to wallets."}</p>
-            <AddBeneficiaryButton banks={p.banks} />
+            <AddBeneficiaryButton banks={p.banks} offerRule={false} />
             <Nav back={() => setStep(1)} next={() => setStep(3)} canSkip />
           </div>
         )}
-        {step === 3 && (allDone ? (
+        {step === 3 && (allDone ? (p.kycApproved ? (
           <div className="py-6 text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#E8F8EC] text-success"><Check size={28} /></span>
-            <h2 className="mt-4 text-xl">Your partitions are active</h2>
-            <p className="mt-1 text-sm text-ink-700">Add more rules any time from Split Rules.</p>
+            <h2 className="mt-4 text-xl">Your partitions are set up</h2>
+            <p className="mt-1 text-sm text-ink-700">Activate draft rules from Split Rules. Add more any time.</p>
             <div className="mt-6 flex justify-center gap-3"><ButtonLink href="/split-rules" variant="ghost">View rules</ButtonLink><ButtonLink href="/dashboard">Go to dashboard</ButtonLink></div>
           </div>
         ) : (
+          <div className="py-6 text-center">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#FFF4E8] text-[#B54708]"><ShieldCheck size={28} /></span>
+            <h2 className="mt-4 text-xl">Ready, starts after verification</h2>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-ink-700">Your rules are saved. Verify your identity so we can open your salary account and activate them.</p>
+            <div className="mt-6 flex justify-center gap-3"><ButtonLink href="/split-rules" variant="ghost">View rules</ButtonLink><ButtonLink href="/kyc">Complete KYC</ButtonLink></div>
+          </div>
+        )) : (
           <div className="flex flex-col gap-4">
             <h2 className="font-medium">Create your first split rule</h2>
             <RuleForm wallets={p.wallets} beneficiaries={p.beneficiaries} currency={p.currency} onDone={() => router.refresh()} />
@@ -107,3 +115,20 @@ function Nav({ back, next, canSkip }: { back: () => void; next: () => void; canS
   return <div className="grid grid-cols-2 gap-3 border-t border-ink-100 pt-5"><Button variant="ghost" onClick={back}>Back</Button><Button onClick={next} disabled={!canSkip}>Next</Button></div>;
 }
 const ordinal = (n: number) => n + (["th", "st", "nd", "rd"][((n % 100) - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+
+type ChecklistProps = Parameters<typeof SetupChecklist>[0];
+/** Opens the setup checklist as a modal over the current page (dashboard hero and onboarding banner). */
+export function SetupChecklistButton({ label = "Setup Checklist", variant = "dark", className, ...p }: Omit<ChecklistProps, "onClose"> & { label?: string; variant?: "dark" | "primary"; className?: string }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
+  return (
+    <>
+      <Button size="lg" variant={variant} className={className} onClick={() => setOpen(true)}>{label}{variant === "primary" && <ArrowRight size={18} />}</Button>
+      <dialog ref={ref} onClose={() => setOpen(false)} onClick={(e) => e.target === ref.current && setOpen(false)} aria-label="Setup checklist"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[680px] overflow-y-auto bg-transparent p-0">
+        {open && <SetupChecklist {...p} onClose={() => setOpen(false)} />}
+      </dialog>
+    </>
+  );
+}

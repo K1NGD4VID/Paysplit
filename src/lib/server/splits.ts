@@ -132,7 +132,7 @@ async function dispatch(profile: Profile, t: Transfer, b: Beneficiary, collectio
   try {
     r = await paymentsFor(profile.country).transfer({
       reference: t.reference, amountMinor: Number(t.amount_minor), currency: profile.currency,
-      narration: `PaySplit ${t.rule_name}`, destination: { bankCode: b.bank_code, accountNumber: b.account_number, accountName: b.account_name },
+      narration: b.narration || `PaySplit ${t.rule_name}`, destination: { bankCode: b.bank_code, accountNumber: b.account_number, accountName: b.account_name },
     });
   } catch (e) {
     r = { status: "failed", error: errMsg(e) };

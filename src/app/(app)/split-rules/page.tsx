@@ -1,17 +1,25 @@
 import Link from "next/link";
-import { AddRuleButton, RuleActions } from "@/components/app/RuleForm";
+import { AddRuleButton, EditPaydayButton, PreviewSplitButton, RuleActions, type Preset } from "@/components/app/RuleForm";
 import { Alert, Badge, cx, Empty, PageHeader, Td, Th } from "@/components/ui";
+import { nextRunDate } from "@/lib/core/cycle";
 import { formatBps, formatMoney } from "@/lib/core/money";
 import { requireUser } from "@/lib/server/auth";
+import { db } from "@/lib/server/supabase";
 import { getBeneficiaries, getMain, getRules, getWallets, projectRule } from "@/lib/server/queries";
 
 export const metadata = { title: "Split Rules" };
 const COLORS = ["#33A7F5", "#2EE6E6", "#111111", "#0F324A", "#1F3FA8", "#5CB9F7", "#8B3DFF", "#FF9538"];
 
-export default async function RulesPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
+export default async function RulesPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string; newRule?: string }> }) {
   const sp = await searchParams;
   const me = await requireUser();
-  const [rules, wallets, bens, main] = await Promise.all([getRules(me.id), getWallets(me.id), getBeneficiaries(me.id), getMain(me)]);
+  const [rules, wallets, bens, main, payIns] = await Promise.all([getRules(me.id), getWallets(me.id), getBeneficiaries(me.id), getMain(me),
+    db().from("pay_ins").select("id", { count: "exact", head: true }).eq("user_id", me.id)]);
+  const hasPayIn = (payIns.count ?? 0) > 0;
+  const kycOk = me.kyc_status === "approved";
+  const nextDate = nextRunDate(new Date(), me.timezone, me.payday_day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const [pt, pid] = (sp.newRule ?? "").split(":");
+  const preset: Preset | undefined = (pt === "wallet" || pt === "beneficiary") && pid ? { destType: pt, destId: pid } : undefined;
   const ccy = me.currency;
   const base = me.monthly_salary_minor || main.heldMinor;
   const active = rules.filter((r) => r.active);
@@ -20,7 +28,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
   const total = allocations.reduce((s, a) => s + a.amt, 0);
   const pct = base ? Math.min(100, Math.round((total / base) * 100)) : 0;
   const q = (sp.q ?? "").toLowerCase();
-  const shown = rules.filter((r) => (sp.filter === "active" ? r.active : sp.filter === "paused" ? !r.active : true) && (!q || r.name.toLowerCase().includes(q) || destName(r).toLowerCase().includes(q)));
+  const shown = rules.filter((r) => (sp.filter === "active" ? r.active : sp.filter === "paused" ? !r.active && !r.draft : sp.filter === "draft" ? r.draft : true) && (!q || r.name.toLowerCase().includes(q) || destName(r).toLowerCase().includes(q)));
   const wOpts = wallets.map((w) => ({ id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, ccy)})` }));
   const bOpts = bens.map((b) => ({ id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}` }));
   const nextPriority = Math.min(100, (Math.max(0, ...rules.map((r) => r.priority)) + 5) - ((Math.max(0, ...rules.map((r) => r.priority)) + 5) % 5));
@@ -28,7 +36,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="pt-6">
-      <PageHeader title="Split Rules" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Split Rules" }]} action={<AddRuleButton wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} />} />
+      <PageHeader title="Split Rules" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Split Rules" }]} action={<div className="flex flex-wrap gap-3"><PreviewSplitButton currency={ccy} baseline={base} rules={rules.map((r) => ({ id: r.id, name: r.name, dest: destName(r), priority: r.priority, method: r.method, value: Number(r.value), active: r.active, draft: r.draft }))} /><AddRuleButton key={sp.newRule ?? "add"} wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} preset={preset} /></div>} />
       <div className="rounded-3xl border border-ink-100 bg-white p-3">
         <section className="card-glow rounded-2xl p-5" aria-label="Allocation summary">
           <div className="flex flex-wrap items-start justify-between gap-6">
@@ -54,22 +62,22 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
             <h2 className="text-lg">All Salary Rules</h2>
             <div className="flex min-w-0 max-w-full flex-wrap gap-2">
               <form role="search"><label htmlFor="rq" className="sr-only">Search rules</label><input id="rq" name="q" defaultValue={sp.q} placeholder="Search" className="h-10 w-40 rounded-xl border border-ink-150 bg-white px-3 text-sm" />{sp.filter && <input type="hidden" name="filter" value={sp.filter} />}</form>
-              <nav aria-label="Filter rules" className="flex max-w-full overflow-x-auto whitespace-nowrap rounded-xl border border-ink-100 bg-ink-50 p-1 text-sm">{tab("all", "All")}{tab("active", "Active")}{tab("paused", "Paused")}</nav>
+              <nav aria-label="Filter rules" className="flex max-w-full overflow-x-auto whitespace-nowrap rounded-xl border border-ink-100 bg-ink-50 p-1 text-sm">{tab("all", "All")}{tab("active", "Active")}{tab("paused", "Paused")}{tab("draft", "Draft")}</nav>
             </div>
           </div>
           <div className="overflow-x-auto rounded-xl border border-ink-100 bg-white">
             {shown.length === 0 ? <Empty title={rules.length ? "No rules match" : "No split rules yet"} body={rules.length ? undefined : "Create a rule to send part of every pay-in to a wallet or a person."} /> : (
               <table className="w-full min-w-[860px]">
-                <thead className="border-b border-ink-100"><tr><Th>#</Th><Th>Rule Name</Th><Th>Destination</Th><Th>Method</Th><Th>Status</Th><Th>Date Created</Th><Th>Allocated This Month</Th><Th className="text-right">Action</Th></tr></thead>
+                <thead className="border-b border-ink-100"><tr><Th>#</Th><Th>Rule Name</Th><Th>Destination</Th><Th>Method</Th><Th>Status</Th><Th>Date Created</Th><Th>{hasPayIn ? "Allocated This Month" : "Planned per month"}</Th><Th className="text-right">Action</Th></tr></thead>
                 <tbody>
                   {shown.map((r) => (
                     <tr key={r.id} className="border-b border-ink-50 last:border-0">
                       <Td className="text-ink-600">{r.priority}</Td><Td>{r.name}</Td><Td>{destName(r)}</Td>
                       <Td>{r.method === "fixed" ? formatMoney(Number(r.value), ccy) : formatBps(Number(r.value))}</Td>
-                      <Td><Badge tone={r.active ? "success" : "pending"}>{r.active ? "Active" : "Paused"}</Badge></Td>
+                      <Td>{r.draft ? <Badge>{kycOk ? "Draft" : "Draft · verify to activate"}</Badge> : r.active ? (kycOk ? <Badge tone="success">Active</Badge> : <Badge tone="pending">Ready, starts after verification</Badge>) : <Badge tone="pending">Paused</Badge>}</Td>
                       <Td className="whitespace-nowrap">{new Date(r.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " |")}</Td>
-                      <Td className="font-medium">{r.active ? formatMoney(projectRule(r, base), ccy) : "—"}</Td>
-                      <Td><RuleActions rule={{ ...r, value: Number(r.value) }} wallets={wOpts} beneficiaries={bOpts} currency={ccy} /></Td>
+                      <Td className="font-medium">{r.active || r.draft ? <span className={cx(r.draft && "text-ink-600")}>{formatMoney(projectRule(r, base), ccy)}</span> : "—"}</Td>
+                      <Td><RuleActions rule={{ ...r, value: Number(r.value) }} wallets={wOpts} beneficiaries={bOpts} currency={ccy} destLabel={destName(r)} kycApproved={kycOk} /></Td>
                     </tr>
                   ))}
                 </tbody>
@@ -77,6 +85,15 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
             )}
           </div>
           <p className="px-3 pb-1 pt-3 text-sm text-ink-700">Showing {shown.length} of {rules.length} rules · Rules run in priority order; percentages are of each pay-in, rounded down, remainder stays in your salary account.</p>
+        </section>
+
+        <section className="mt-4 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-5" aria-label="Next expected split date">
+          <div>
+            <h2 className="text-lg text-ink-850">Next expected split date</h2>
+            <p className="mt-3 font-[family-name:var(--font-display)] text-3xl font-semibold">{nextDate}</p>
+            <p className="mt-1 text-sm text-ink-700">{me.pay_cycle_mode === "fixed_day" ? "Held pay-ins split on this day." : "Splits begin as soon as salary is confirmed. This is your usual payday."}{!kycOk && <> <Link href="/kyc" className="text-brand-500 underline">Complete KYC</Link> so rules can move money.</>}</p>
+          </div>
+          <EditPaydayButton payday={me.payday_day} cycle={me.pay_cycle_mode} />
         </section>
       </div>
     </div>

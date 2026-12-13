@@ -49,14 +49,14 @@ export const PASSWORD_RULES: { label: string; ok: (v: string) => boolean }[] = [
   { label: "A number", ok: (v) => /\d/.test(v) },
 ];
 
-function Password({ id = "password", name = "password", label = "Password", autoComplete = "current-password", placeholder = "••••••", rules = false }) {
+function Password({ id = "password", name = "password", label = "Password", autoComplete = "current-password", placeholder = "••••••", rules = false, onValue }: { id?: string; name?: string; label?: string; autoComplete?: string; placeholder?: string; rules?: boolean; onValue?: (v: string) => void }) {
   const [show, setShow] = useState(false);
   const [value, setValue] = useState("");
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium leading-5 text-[#344054]">{label}</label>
       <div className="relative">
-        <input id={id} name={name} type={show ? "text" : "password"} required autoComplete={autoComplete} placeholder={placeholder} value={value} onChange={(e) => setValue(e.target.value)}
+        <input id={id} name={name} type={show ? "text" : "password"} required autoComplete={autoComplete} placeholder={placeholder} value={value} onChange={(e) => { setValue(e.target.value); onValue?.(e.target.value); }}
           aria-describedby={rules ? `${id}-rules` : undefined} className={cx(inputCls, "pr-12")} />
         <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-[14px] top-1/2 -translate-y-1/2 text-[#344054]">{show ? <EyeOff size={22} strokeWidth={1.6} /> : <Eye size={22} strokeWidth={1.6} />}</button>
       </div>
@@ -112,25 +112,63 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
   );
 }
 
+/** Two steps, as in Figma: account details, then "Create a password". Both live in one form so a single submit sends everything. */
 export function SignupForm() {
   const [state, action] = useActionState(signUp, undefined);
   const f = state?.fields;
+  const [step, setStep] = useState<1 | 2>(1);
+  const [stepErr, setStepErr] = useState<string>();
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+  const toPassword = () => {
+    const fd = new FormData(form.current!);
+    const first = String(fd.get("firstName") ?? "").trim(), last = String(fd.get("lastName") ?? "").trim(), mail = String(fd.get("email") ?? "").trim();
+    if (!first || !last) return setStepErr("Enter your first and last name");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return setStepErr("Enter a valid email");
+    setStepErr(undefined); setStep(2);
+  };
+  const allOk = PASSWORD_RULES.every((r) => r.ok(pw));
+  const mismatch = pw2.length > 0 && pw !== pw2;
+  // A server error about the details (e.g. email in use) sends the user back to step 1.
+  const [seen, setSeen] = useState(state);
+  if (state !== seen) { setSeen(state); if (state?.error && !/password/i.test(state.error)) setStep(1); }
+  const showStep = step;
   return (
     <Modal>
-      <form action={action} noValidate>
-        <Head title="Create an account" sub="Enter your email to create account" />
+      <form ref={form} action={action} noValidate onSubmit={(e) => { if (showStep === 1) { e.preventDefault(); toPassword(); } else if (!allOk || pw !== pw2) e.preventDefault(); }}>
+        {showStep === 1
+          ? <Head title="Create an account" sub="Enter your email to create account" />
+          : <Head title="Create a password" sub="Use at least 8 characters with a letter and a number" />}
         <div className="flex flex-col gap-4 px-6">
-          <FormMessage state={state} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <F label="First Name" id="firstName" required autoComplete="given-name" placeholder="Enter first name" defaultValue={f?.firstName} />
-            <F label="Last Name" id="lastName" required autoComplete="family-name" placeholder="Enter last name" defaultValue={f?.lastName} />
+          <FormMessage state={stepErr ? { error: stepErr } : state} />
+          <div className={cx("flex flex-col gap-4", showStep !== 1 && "hidden")}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <F label="First Name" id="firstName" required autoComplete="given-name" placeholder="Enter first name" defaultValue={f?.firstName} />
+              <F label="Last Name" id="lastName" required autoComplete="family-name" placeholder="Enter last name" defaultValue={f?.lastName} />
+            </div>
+            <F label="Email" id="email" type="email" required autoComplete="email" placeholder="Enter your email" defaultValue={f?.email} />
           </div>
-          <F label="Email" id="email" type="email" required autoComplete="email" placeholder="Enter your email" defaultValue={f?.email} />
-          <Password autoComplete="new-password" placeholder="Create a password" rules />
+          <div className={cx("flex flex-col gap-4", showStep !== 2 && "hidden")}>
+            <Password autoComplete="new-password" placeholder="Create a password" rules onValue={setPw} />
+            <div>
+              <Password id="confirmPassword" name="confirmPassword" label="Confirm password" autoComplete="new-password" placeholder="Re-enter your password" onValue={setPw2} />
+              {mismatch && <p role="alert" className="mt-1.5 text-[13px] text-danger">Passwords don&apos;t match</p>}
+            </div>
+          </div>
         </div>
         <Actions>
-          <SubmitButton className={primary} pendingText="Creating account…">Confirm</SubmitButton>
-          <Alt q="Already have an account?" href="/login" cta="Sign in" />
+          {showStep === 1 ? (
+            <>
+              <button type="submit" className={cx(primary, "bg-brand-500 font-medium text-white hover:bg-brand-600")}>Confirm</button>
+              <Alt q="Already have an account?" href="/login" cta="Sign in" />
+            </>
+          ) : (
+            <>
+              <SubmitButton className={primary} pendingText="Creating account…" disabled={!allOk || pw !== pw2}>Create account</SubmitButton>
+              <button type="button" onClick={() => setStep(1)} className="mt-3 w-full text-center text-base font-semibold text-brand-500 underline">Back to account details</button>
+            </>
+          )}
         </Actions>
       </form>
     </Modal>
