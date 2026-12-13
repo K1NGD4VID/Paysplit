@@ -37,7 +37,7 @@ export const ACTIVITY_STATUSES = [
   ["failed", "Failed, returned to salary"], ["partial", "Partially completed"],
 ] as const;
 
-export async function getActivity(userId: string, opts: { filter?: string; q?: string; page?: number; pageSize?: number; walletId?: string; status?: string; from?: string; to?: string } = {}) {
+export async function getActivity(userId: string, opts: { filter?: string; q?: string; page?: number; pageSize?: number; walletId?: string; beneficiaryId?: string; status?: string; from?: string; to?: string } = {}) {
   const pageSize = opts.pageSize ?? 10, page = Math.max(1, opts.page ?? 1);
   const q = (opts.q ?? "").trim().replace(/[%,()]/g, "");
   const day = /^\d{4}-\d{2}-\d{2}$/;
@@ -54,6 +54,7 @@ export async function getActivity(userId: string, opts: { filter?: string; q?: s
   if (opts.filter === "wallet") tq = tq.eq("dest_type", "wallet");
   if (opts.filter === "beneficiary") tq = tq.eq("dest_type", "beneficiary");
   if (opts.walletId) tq = tq.eq("wallet_id", opts.walletId);
+  if (opts.beneficiaryId) tq = tq.eq("beneficiary_id", opts.beneficiaryId);
   if (tStatus) tq = tq.eq("status", tStatus);
   if (partialRuns) tq = tq.in("run_id", partialRuns.length ? partialRuns : ["00000000-0000-0000-0000-000000000000"]);
   if (from) tq = tq.gte("created_at", from);
@@ -61,7 +62,7 @@ export async function getActivity(userId: string, opts: { filter?: string; q?: s
   if (q) tq = tq.or(`dest_label.ilike.%${q}%,reference.ilike.%${q}%,category.ilike.%${q}%,rule_name.ilike.%${q}%`);
 
   const payInStatus: Record<string, string> = { pending: "held", processing: "splitting", success: "split" };
-  const includeIn = !opts.walletId && !legacy && (!opts.filter || opts.filter === "all" || opts.filter === "income") && (!status || status in payInStatus || status === "partial");
+  const includeIn = !opts.walletId && !opts.beneficiaryId && !legacy && (!opts.filter || opts.filter === "all" || opts.filter === "income") && (!status || status in payInStatus || status === "partial");
   const includeOut = opts.filter !== "income" && tStatus !== "none";
   let pq = db().from("pay_ins").select("*", { count: "exact" }).eq("user_id", userId);
   if (status in payInStatus) pq = pq.eq("status", payInStatus[status]);

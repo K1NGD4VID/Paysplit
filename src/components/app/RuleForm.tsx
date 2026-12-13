@@ -1,7 +1,7 @@
 "use client";
 import { Calculator, CalendarDays, Landmark, Pause, Pencil, Play, Plus, Trash2, WalletMinimal } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { activateRule, deleteRule, savePayday, saveRule, toggleRule } from "@/app/actions/app";
 import { Alert, Button, ButtonRow, cx, Field, Input, Select } from "@/components/ui";
 import { formatBps, formatMoney, percentOf } from "@/lib/core/money";
@@ -74,11 +74,15 @@ export function RuleForm({ rule, wallets, beneficiaries, onDone, nextPriority = 
 
 export function AddRuleButton(p: { wallets: DestOpt[]; beneficiaries: DestOpt[]; nextPriority: number; currency?: "NGN" | "USD"; preset?: Preset; kycApproved?: boolean }) {
   // Opened automatically after "Save & Create Rule" on a wallet or beneficiary form (?newRule=wallet:<id>).
-  const [open, setOpen] = useState(!!p.preset);
+  // Phone and desktop layouts each render this button; only the visible one opens for a preset.
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLSpanElement>(null);
   const router = useRouter();
+  useEffect(() => { if (p.preset && anchor.current?.offsetParent) setOpen(true); }, [p.preset]);
   const close = () => { setOpen(false); if (p.preset) router.replace("/split-rules"); };
   return (
     <>
+      <span ref={anchor} aria-hidden />
       <Button size="lg" onClick={() => setOpen(true)}><Plus size={18} />Add New Rule</Button>
       <Modal open={open} onClose={close} title="Create Split Rule" subtitle="Set how much salary to allocate to this destination." width="max-w-[680px]">
         <RuleForm {...p} onDone={close} />
@@ -166,7 +170,7 @@ export function EditPaydayButton({ payday, cycle, className }: { payday: number;
   );
 }
 
-export function RuleActions({ rule, wallets, beneficiaries, currency, destLabel = "", kycApproved = true }: { rule: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; currency?: "NGN" | "USD"; destLabel?: string; kycApproved?: boolean }) {
+export function RuleActions({ rule, wallets, beneficiaries, currency, destLabel = "", kycApproved = true, deletedHref }: { rule: RuleRow; wallets: DestOpt[]; beneficiaries: DestOpt[]; currency?: "NGN" | "USD"; destLabel?: string; kycApproved?: boolean; deletedHref?: string }) {
   const [edit, setEdit] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [activate, setActivate] = useState(false);
@@ -197,7 +201,7 @@ export function RuleActions({ rule, wallets, beneficiaries, currency, destLabel 
         <ButtonRow className="mt-6"><Button variant="ghost" size="lg" onClick={() => setActivate(false)}>Cancel</Button><Button size="lg" disabled={pending || !kycApproved} onClick={() => run(() => activateRule(rule.id), () => setActivate(false))}>{pending ? "Activating…" : "Activate rule"}</Button></ButtonRow>
       </Modal>
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Delete this rule?" subtitle={`"${rule.name}" will stop running. Past transfers stay in your history.`}>
-        <ButtonRow><Button variant="ghost" size="lg" onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" size="lg" disabled={pending} onClick={() => { setConfirm(false); run(() => deleteRule(rule.id)); }}>Delete rule</Button></ButtonRow>
+        <ButtonRow><Button variant="ghost" size="lg" onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" size="lg" disabled={pending} onClick={() => { setConfirm(false); run(() => deleteRule(rule.id), deletedHref ? () => router.push(deletedHref) : undefined); }}>Delete rule</Button></ButtonRow>
       </Modal>
     </div>
   );

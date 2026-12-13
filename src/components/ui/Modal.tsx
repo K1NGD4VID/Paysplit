@@ -12,7 +12,7 @@ export function Modal({ open, onClose, title, subtitle, children, width = "max-w
   }, [open]);
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-labelledby="modal-title"
-      className={`modal-shadow m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${width} overflow-y-auto rounded-[20px] bg-white p-0`}>
+      className={`modal-shadow m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${width} overflow-y-auto rounded-[20px] bg-white p-0 max-md:mb-0 max-md:mt-auto max-md:w-full max-md:max-w-none max-md:rounded-b-none`}>
       {open && (
         <div className="relative">
           <div className="modal-band border-b border-ink-100 px-6 pb-7 pt-11 text-center sm:px-[52px]">

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { AddRuleButton, EditPaydayButton, PreviewSplitButton, RuleActions, type Preset } from "@/components/app/RuleForm";
 import { Alert, Badge, cx, Empty, PageHeader, Td, Th } from "@/components/ui";
+import { MCard, MEmpty, MHeader, MTabs } from "@/components/mobile/Mobile";
+import { ChevronRight } from "lucide-react";
 import { nextRunDate } from "@/lib/core/cycle";
 import { formatBps, formatMoney } from "@/lib/core/money";
 import { requireUser } from "@/lib/server/auth";
@@ -34,8 +36,59 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
   const nextPriority = Math.min(100, (Math.max(0, ...rules.map((r) => r.priority)) + 5) - ((Math.max(0, ...rules.map((r) => r.priority)) + 5) % 5));
   const tab = (k: string, l: string) => <Link href={k === "all" ? "/split-rules" : `/split-rules?filter=${k}`} aria-current={(sp.filter ?? "all") === k ? "true" : undefined} className={cx("rounded-lg px-3 py-1.5", (sp.filter ?? "all") === k ? "bg-white shadow-sm" : "text-ink-700")}>{l}</Link>;
 
+  const mf = sp.filter === "active" || sp.filter === "paused" || sp.filter === "draft" ? sp.filter : "all";
+  const stat = (k: string, v: string, tone?: string) => <div className="rounded-[12px] bg-white/70 p-3"><p className="text-[12px] text-[#6b6b6b]">{k}</p><p className={cx("mt-1 text-[16px] font-semibold", tone ?? "text-[#171918]")}>{v}</p></div>;
   return (
-    <div className="pt-6">
+    <>
+    {/* phone: Figma Split Rules 6334:11768 */}
+    <div className="-mx-4 md:hidden">
+      <MHeader title="Split Rules" center />
+      <div className="px-4">
+        <MCard className="card-glow p-4">
+          <div className="flex items-center justify-between text-[14px]"><span className="text-[#555653]">Allocation Progress</span><b className="font-semibold text-[#171918]">{pct}% of salary</b></div>
+          <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-[#e4e4e4]" role="img" aria-label={`${pct}% of salary allocated`}>
+            {allocations.map((a) => <span key={a.r.id} className="h-full" style={{ width: `${base ? (a.amt / base) * 100 : 0}%`, backgroundColor: a.color }} />)}
+          </div>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#555653]">
+            {allocations.map((a) => <li key={a.r.id} className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: a.color }} />{a.r.name}</li>)}
+          </ul>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {stat("Monthly Salary Baseline", base ? formatMoney(base, ccy) : "Not set")}
+            {stat("Spend Account Remainder", formatMoney(Math.max(0, base - total), ccy), "text-[#1F9D3A]")}
+            {stat("Total Allocated", formatMoney(total, ccy))}
+            {stat("Total Unallocated", formatMoney(Math.max(0, base - total), ccy))}
+          </div>
+          {!base && <Link href="/settings/profile" className="mt-3 block text-[13px] text-brand-500 underline">Set your monthly salary</Link>}
+        </MCard>
+        <div className="mt-5 flex items-center justify-between"><h2 className="text-[16px] font-medium text-[#171918]">Salary Rules</h2></div>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <MTabs active={mf} items={[{ key: "all", label: "All", href: "/split-rules" }, { key: "active", label: "Active", href: "/split-rules?filter=active" }, { key: "paused", label: "Paused", href: "/split-rules?filter=paused" }, { key: "draft", label: "Draft", href: "/split-rules?filter=draft" }]} />
+        </div>
+        <ul className="mt-3 flex flex-col gap-2">
+          {shown.map((r) => (
+            <li key={r.id}>
+              <Link href={`/split-rules/${r.id}`} className="flex items-center gap-3 rounded-[12px] border border-[#e4e4e480] bg-white p-3">
+                <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-medium text-[#171918]">{r.name}</span><span className="block truncate text-[12px] text-[#6b6b6b]">{destName(r)}</span></span>
+                <span className="flex flex-col items-end gap-1">
+                  <span className="rounded-[6px] bg-brand-50 px-2 py-0.5 text-[11px] text-brand-600">{r.method === "fixed" ? "Fixed Amount" : "Percentage"}</span>
+                  <span className="text-[11px] text-[#6b6b6b]">{r.draft ? "Draft" : r.active ? (kycOk ? "Active" : "Starts after KYC") : "Paused"}</span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-[#c4c4c4]" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {shown.length === 0 && <MEmpty title={rules.length ? "No rules match" : "No Split Rule Yet"} body={rules.length ? undefined : "Create a rule to send part of every pay-in to a wallet or a person."} />}
+        <div className="mt-4 flex flex-col [&>button]:w-full">
+          <AddRuleButton key={`m-${sp.newRule ?? "add"}`} wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} preset={preset} kycApproved={kycOk} />
+        </div>
+        <MCard className="mt-4 flex items-center justify-between gap-3 p-4">
+          <div><p className="text-[12px] text-[#6b6b6b]">Next expected split date</p><p className="mt-1 text-[16px] font-semibold text-[#171918]">{nextDate}</p></div>
+          <EditPaydayButton payday={me.payday_day} cycle={me.pay_cycle_mode} />
+        </MCard>
+      </div>
+    </div>
+    <div className="pt-6 max-md:hidden">
       <PageHeader title="Split Rules" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Split Rules" }]} action={<div className="flex flex-wrap gap-3"><PreviewSplitButton currency={ccy} baseline={base} rules={rules.map((r) => ({ id: r.id, name: r.name, dest: destName(r), priority: r.priority, method: r.method, value: Number(r.value), active: r.active, draft: r.draft }))} /><AddRuleButton key={sp.newRule ?? "add"} wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} preset={preset} kycApproved={kycOk} /></div>} />
       <div className="rounded-3xl border border-ink-100 bg-white p-3">
         <section className="card-glow rounded-2xl p-5" aria-label="Allocation summary">
@@ -97,5 +150,6 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
         </section>
       </div>
     </div>
+    </>
   );
 }

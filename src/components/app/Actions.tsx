@@ -56,16 +56,16 @@ export function CreateWalletButton({ variant = "primary", label = "Create Wallet
   );
 }
 
-export function RunNowButton({ disabled, reason }: { disabled?: boolean; reason?: string }) {
+export function RunNowButton({ disabled, reason, compact = false }: { disabled?: boolean; reason?: string; compact?: boolean }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>();
   const router = useRouter();
   return (
-    <div className="flex w-full flex-col items-end gap-2 sm:w-auto">
-      <Button variant="dark" size="lg" className="w-full whitespace-nowrap !px-3 sm:w-auto sm:!px-6" disabled={disabled || pending} title={reason} onClick={() => start(async () => { setMsg(await runNow(crypto.randomUUID())); router.refresh(); })}>
+    <div className={compact ? "flex flex-col gap-1" : "flex w-full flex-col items-end gap-2 sm:w-auto"}>
+      <Button variant={compact ? "ghost" : "dark"} size={compact ? "sm" : "lg"} className={compact ? "whitespace-nowrap" : "w-full whitespace-nowrap !px-3 sm:w-auto sm:!px-6"} disabled={disabled || pending} title={reason} onClick={() => start(async () => { setMsg(await runNow(crypto.randomUUID())); router.refresh(); })}>
         <Play size={16} />{pending ? "Running…" : "Run split now"}
       </Button>
-      {msg && <span role="status" className={`text-sm ${msg.error ? "text-red-300" : "text-green-300"}`}>{msg.error ?? msg.ok}</span>}
+      {msg && <span role="status" className={`text-sm ${compact ? (msg.error ? "text-danger" : "text-success") : msg.error ? "text-red-300" : "text-green-300"}`}>{msg.error ?? msg.ok}</span>}
     </div>
   );
 }

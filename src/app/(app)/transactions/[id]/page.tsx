@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { RetryButton } from "@/components/app/Actions";
 import { PrintButton } from "@/components/app/PrintButton";
+import { MHeader } from "@/components/mobile/Mobile";
 import { LogoMark } from "@/components/Logo";
 import { Alert, Badge, PageHeader, statusLabel, statusTone } from "@/components/ui";
 import { formatMoney } from "@/lib/core/money";
@@ -43,9 +44,10 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
     if (t.last_error) rows.push(["Note", t.last_error]);
   }
   return (
-    <div className="pt-6">
-      <div className="no-print"><PageHeader title="Transaction Receipt" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Transactions", href: "/transactions" }, { label: "Receipt" }]} action={<PrintButton />} /></div>
-      <article className="mx-auto max-w-xl rounded-3xl border border-ink-100 bg-white p-8" aria-label="Receipt">
+    <div className="md:pt-6">
+      <div className="no-print md:hidden -mx-4 bg-white px-4"><MHeader title="Details" back="/transactions" /></div>
+      <div className="no-print max-md:hidden"><PageHeader title="Transaction Receipt" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Transactions", href: "/transactions" }, { label: "Receipt" }]} action={<PrintButton />} /></div>
+      <article className="mx-auto max-w-xl rounded-3xl border border-ink-100 bg-white p-8 max-md:mt-3 max-md:rounded-[16px] max-md:p-4" aria-label="Receipt">
         <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><LogoMark />PaySplit</span><Badge tone={statusTone(status)}>{statusLabel(status)}</Badge></div>
         <p className="mt-8 text-sm text-ink-700">{title}</p>
         <p className={`mt-1 text-4xl font-medium ${amount > 0 ? "text-[#1F8A3A]" : ""}`}>{formatMoney(amount, me.currency, { sign: amount > 0 })}</p>

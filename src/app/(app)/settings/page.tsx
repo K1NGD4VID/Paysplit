@@ -1,4 +1,6 @@
-import { ChevronRight } from "lucide-react";
+import { Bell, ChevronRight, Download, FileText, KeyRound, Landmark, LogOut, UserRound } from "lucide-react";
+import { signOut } from "@/app/actions/auth";
+import { MCard, MHeader, MRow } from "@/components/mobile/Mobile";
 import Link from "next/link";
 import { CopyButton, CreateAccountButton, NotificationPrefs, ProfileForm } from "@/components/app/SettingsForms";
 import { WalletIcon, walletTone } from "@/components/app/WalletBits";
@@ -13,8 +15,37 @@ export default async function Settings() {
   const me = await requireUser();
   const [main, wallets] = await Promise.all([getMain(me), getWallets(me.id)]);
   const accountId = `USER${me.id.replace(/-/g, "").slice(0, 7).toUpperCase()}`;
+  const ic = (I: typeof Bell) => <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#f4f4f3] text-[#171918]"><I size={18} /></span>;
   return (
-    <div className="pt-6">
+    <>
+    {/* phone: Figma Profile 6385:15866 */}
+    <div className="-mx-4 px-4 md:hidden">
+      <MHeader title="Profile" center />
+      <MCard className="card-glow flex items-center gap-3 p-4">
+        <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-850 text-xl text-white">{(me.first_name[0] ?? "U").toUpperCase()}</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[16px] font-semibold text-[#171918]">{me.first_name} {me.last_name}</p>
+          <p className="flex items-center gap-1 text-[12px] text-[#6b6b6b]">Account ID: {accountId}<CopyButton text={accountId} label="account ID" /></p>
+        </div>
+        <Badge tone={statusTone(me.kyc_status)}>{statusLabel(me.kyc_status === "not_started" ? "unverified" : me.kyc_status)}</Badge>
+      </MCard>
+      {me.kyc_status !== "approved" && <ButtonLink href="/kyc" variant="outline" className="mt-3 w-full">Complete verification</ButtonLink>}
+      <h2 className="mb-2 mt-5 text-[14px] text-[#6b6b6b]">Main</h2>
+      <div className="flex flex-col gap-2">
+        <MRow href="/settings/account" title="Account Details" sub="Your salary account number" icon={ic(Landmark)} />
+        <MRow href="/settings/profile" title="Profile Details" sub="Name, phone, employer, salary, payday" icon={ic(UserRound)} />
+        <MRow href="/settings/notifications" title="Notification Preference" sub="Push, SMS and email" icon={ic(Bell)} />
+      </div>
+      <h2 className="mb-2 mt-5 text-[14px] text-[#6b6b6b]">Security</h2>
+      <div className="flex flex-col gap-2">
+        <MRow href="/reset-password" title="Change Password" icon={ic(KeyRound)} />
+        <a href="/api/export/me" className="flex items-center gap-3 rounded-[12px] bg-white px-3 py-3.5 shadow-[0_0_0_1px_#f0f0f0]">{ic(Download)}<span className="flex-1 text-[14px] text-[#171918]">Download my data</span></a>
+        <a href="/api/export/statement" className="flex items-center gap-3 rounded-[12px] bg-white px-3 py-3.5 shadow-[0_0_0_1px_#f0f0f0]">{ic(FileText)}<span className="flex-1 text-[14px] text-[#171918]">Account statement (CSV)</span></a>
+      </div>
+      <h2 className="mb-2 mt-5 text-[14px] text-[#6b6b6b]">Actions</h2>
+      <form action={signOut}><button className="flex w-full items-center gap-3 rounded-[12px] bg-white px-3 py-3.5 text-[14px] text-[#D64545] shadow-[0_0_0_1px_#f0f0f0]"><span aria-hidden className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#FDECEC]"><LogOut size={18} /></span>Logout</button></form>
+    </div>
+    <div className="pt-6 max-md:hidden">
       <PageHeader title="Profile & Setting" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Profile & Setting" }]} />
       <div className="grid gap-4 rounded-3xl border border-ink-100 bg-white p-3 lg:grid-cols-[420px_1fr]">
         <div className="flex flex-col gap-3">
@@ -73,5 +104,6 @@ export default async function Settings() {
         </div>
       </div>
     </div>
+    </>
   );
 }

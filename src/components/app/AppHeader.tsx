@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, BadgeCheck, Bell, Copy, History, Home, LogOut, Search, Settings, ShieldCheck, Split, User, WalletMinimal } from "lucide-react";
+import { ArrowRight, BadgeCheck, CreditCard, Bell, Copy, History, Home, LogOut, Search, Settings, ShieldCheck, Split, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -15,7 +15,7 @@ const userNav = [
 ];
 const tabs = [
   { href: "/dashboard", label: "Home", I: Home }, { href: "/transactions", label: "History", I: History },
-  { href: "/destinations", label: "Destination", I: WalletMinimal }, { href: "/split-rules", label: "Split Rules", I: Split },
+  { href: "/destinations", label: "Destination", I: CreditCard }, { href: "/split-rules", label: "Split Rules", I: Split },
 ];
 const sections = [
   { href: "/dashboard", label: "Dashboard" }, { href: "/transactions", label: "Transactions" }, { href: "/destinations", label: "Wallets" },
@@ -50,7 +50,7 @@ export function AppHeader({ name, fullName, email, kyc, account, notifications, 
   const go = (href: string) => { setOpen(null); setQ(""); router.push(href); };
   return (
     <>
-    <header className="sticky top-0 z-30 border-b border-ink-100 bg-white/95 backdrop-blur no-print">
+    <header className={cx("sticky top-0 z-30 border-b border-ink-100 bg-white/95 backdrop-blur no-print", !admin && "max-md:hidden")}>
       <div ref={ref} className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-9">
         <Link href={admin ? "/admin" : "/dashboard"} aria-label="PaySplit home"><Logo /></Link>
         <nav aria-label="Primary" className="hidden h-full md:block">
@@ -141,13 +141,14 @@ export function AppHeader({ name, fullName, email, kyc, account, notifications, 
         {nav.map((n) => <Link key={n.href} href={n.href} className={cx("whitespace-nowrap px-4 py-3 text-sm", path.startsWith(n.href) ? "font-semibold text-brand-600" : "text-ink-700")}>{n.label}</Link>)}
       </nav>
     ) : (
-      <nav aria-label="Primary mobile" className="fixed inset-x-3 bottom-3 z-40 rounded-[20px] border border-white/10 bg-[#0F1A22]/95 p-1.5 shadow-[0_12px_32px_rgba(0,0,0,.28)] backdrop-blur md:hidden" style={{ marginBottom: "env(safe-area-inset-bottom)" }}>
-        <ul className="grid grid-cols-4">
+      <nav aria-label="Primary mobile" className="no-print fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(14px,env(safe-area-inset-bottom))] md:hidden">
+        <ul className="flex w-full max-w-[358px] items-center justify-between rounded-[40px] bg-[#f4f4f4]/90 p-2 shadow-[0_0_0.5px_rgba(0,0,0,.25),0_8px_24px_rgba(0,0,0,.08)] backdrop-blur-md">
           {tabs.map(({ href, label, I }) => {
             const active = href === "/dashboard" ? path === href : path.startsWith(href);
             return (
-              <li key={href}><Link href={href} aria-current={active ? "page" : undefined} className={cx("flex flex-col items-center gap-1 rounded-[14px] py-2 text-[11px]", active ? "bg-white/10 font-semibold text-white" : "text-white/60")}>
-                <I size={20} className={active ? "text-brand-400" : undefined} />{label}</Link></li>
+              <li key={href}><Link href={href} aria-current={active ? "page" : undefined}
+                className={cx("flex w-[78px] flex-col items-center gap-2 rounded-[40px] py-2 font-[family-name:var(--font-display)] text-[12px]", active ? "bg-white/90 font-semibold text-brand-500 shadow-[0_0_1px_rgba(0,0,0,.25)]" : "text-[#6b6b6b]")}>
+                <I size={22} strokeWidth={active ? 2.4 : 2} />{label}</Link></li>
             );
           })}
         </ul>
