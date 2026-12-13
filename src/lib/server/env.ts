@@ -34,6 +34,8 @@ export const env = {
   stripe: {
     secretKey: opt("STRIPE_SECRET_KEY"),
     webhookSecret: opt("STRIPE_WEBHOOK_SECRET"),
+    /** International ID uses the in-page upload (Dojah) unless GLOBAL_KYC_PROVIDER=stripe */
+    forGlobal: opt("GLOBAL_KYC_PROVIDER") === "stripe",
   },
   resendKey: opt("RESEND_API_KEY"),
   emailFrom: opt("EMAIL_FROM") ?? "PaySplit <onboarding@resend.dev>",

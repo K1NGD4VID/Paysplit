@@ -75,4 +75,4 @@ export function verifyStripeWebhook(raw: string, header: string | null, now = Da
   return JSON.parse(raw);
 }
 
-export const stripeIdentityEnabled = () => !!env.stripe.secretKey && env.kycProvider !== "mock";
+export const stripeIdentityEnabled = () => !!env.stripe.secretKey && env.stripe.forGlobal && env.kycProvider !== "mock";

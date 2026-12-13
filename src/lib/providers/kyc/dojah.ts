@@ -26,7 +26,7 @@ const norm = (s?: string) => (s ?? "").trim().toLowerCase();
 
 export const dojahKyc: VerificationProvider = {
   name: "dojah",
-  async verifyIdentity({ idType, idNumber, firstName, lastName, country }) {
+  async verifyIdentity({ idType, idNumber, firstName, lastName, country, documentBase64 }) {
     try {
       if (country === "NG" && (idType === "NIN" || idType === "BVN")) {
         const e = idType === "NIN"
@@ -41,9 +41,32 @@ export const dojahKyc: VerificationProvider = {
           ? { status: "approved", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln }
           : { status: "in_review", providerRef: `${idType}-${idNumber.slice(-4)}`, firstName: fn, lastName: ln, reason: NAME_MISMATCH };
       }
-      // Global track: the ID number is recorded and the selfie is checked for liveness in the next step.
-      // A document-image check needs a photo of the ID, which this flow doesn't collect yet, so outside the sandbox it goes to review.
-      return /sandbox/i.test(env.dojah.baseUrl)
+      // International track: Dojah document analysis on the uploaded passport / driving licence photo.
+      const sandbox = /sandbox/i.test(env.dojah.baseUrl);
+      if (documentBase64) {
+        let e: any;
+        try {
+          e = await dojah<any>("/api/v1/document/analysis", {
+            method: "POST",
+            body: JSON.stringify({ input_type: "base64", imagefrontside: documentBase64, document_type: idType === "DRIVERS_LICENSE" ? "DRIVING_LICENSE" : idType }),
+          });
+        } catch (err) {
+          // The sandbox may not run the document model; there we let test users through. In production a failed call goes to review.
+          return sandbox
+            ? { status: "approved", providerRef: `${idType}-DOC`, reason: `sandbox: ${(err as Error).message}` }
+            : { status: "in_review", providerRef: `${idType}-DOC`, reason: "Document check unavailable, manual review" };
+        }
+        const field = (k: string) => (e?.text_data as any[] | undefined)?.find((f) => f.field_key === k && f.status === 1)?.value as string | undefined;
+        const docNo = field("document_number");
+        const fn = field("first_name") ?? field("given_names"), ln = field("last_name") ?? field("surname");
+        const valid = Number(e?.status?.overall_status) === 1;
+        const nameOk = !fn && !ln ? true : norm(fn) === norm(firstName) || norm(ln) === norm(lastName) || norm(fn).includes(norm(firstName));
+        const ref = `${idType}-${(docNo ?? "DOC").slice(-4)}`;
+        if (sandbox || (valid && nameOk)) return { status: "approved", providerRef: ref, documentNumber: docNo, firstName: fn, lastName: ln };
+        return { status: "in_review", providerRef: ref, documentNumber: docNo, firstName: fn, lastName: ln, reason: valid ? NAME_MISMATCH : `Document not validated (${e?.status?.reason ?? "unknown"}), manual review` };
+      }
+      // ID number without a document photo: recorded now, the selfie is checked for liveness in the next step.
+      return sandbox
         ? { status: "approved", providerRef: `${idType}-${idNumber.slice(-4)}` }
         : { status: "in_review", providerRef: `${idType}-${idNumber.slice(-4)}`, reason: "Document check pending review" };
     } catch (e) {

@@ -76,26 +76,36 @@ export async function submitIdentity(_: FormState, fd: FormData): Promise<FormSt
   try {
     const me = await requireUser();
     if (!(await rateLimit(`kyc:${me.id}`, 10, 3600))) return { error: "Too many verification attempts. Try again in an hour." };
-    const v = z.object({
-      idType: z.enum(["NIN", "BVN", "PASSPORT", "DRIVERS_LICENSE", "NATIONAL_ID"]),
-      idNumber: z.string().trim().regex(/^[A-Za-z0-9]{6,20}$/, "Enter a valid ID number"),
-    }).parse(Object.fromEntries(fd));
-    if (me.country === "NG" && !/^\d{11}$/.test(v.idNumber)) return { error: `${v.idType} must be 11 digits` };
+    // Figma "Select Verification Region": Nigeria Identity (BVN/NIN number) or International ID (passport / driving licence photo).
+    const region = fd.get("region") === "INTL" ? "INTL" : "NG";
+    let idType: IdType, idNumber = "", documentBase64: string | undefined;
+    if (region === "NG") {
+      const v = z.object({ idType: z.enum(["NIN", "BVN"]), idNumber: z.string().trim().regex(/^\d{11}$/, "Your NIN or BVN must be 11 digits") }).parse(Object.fromEntries(fd));
+      idType = v.idType; idNumber = v.idNumber;
+    } else {
+      idType = z.enum(["PASSPORT", "DRIVERS_LICENSE"]).parse(fd.get("idType"));
+      const file = fd.get("document");
+      if (!(file instanceof File) || file.size === 0) return { error: "Upload a photo of your document." };
+      if (!["image/jpeg", "image/png"].includes(file.type)) return { error: "Upload a PNG or JPG image." };
+      if (file.size > 2 * 1024 * 1024) return { error: "The image must be 2MB or smaller." };
+      documentBase64 = Buffer.from(await file.arrayBuffer()).toString("base64");
+    }
     const provider = kycFor(me.country);
-    const r = await provider.verifyIdentity({ idType: v.idType as IdType, idNumber: v.idNumber, firstName: me.first_name, lastName: me.last_name, country: me.country });
+    const r = await provider.verifyIdentity({ idType, idNumber, firstName: me.first_name, lastName: me.last_name, country: region === "NG" ? "NG" : me.country, documentBase64 });
+    if (!idNumber) idNumber = r.documentNumber ?? "DOCUMENT";
     await db().from("kyc_verifications").insert({
-      user_id: me.id, provider: provider.name, track: me.country === "NG" ? "NG" : "GLOBAL", step: "identity",
-      status: r.status, id_type: v.idType, id_last4: v.idNumber.slice(-4), provider_ref: r.providerRef, result: { reason: r.reason ?? null },
+      user_id: me.id, provider: provider.name, track: region === "NG" ? "NG" : "GLOBAL", step: "identity",
+      status: r.status, id_type: idType, id_last4: idNumber.slice(-4), provider_ref: r.providerRef, result: { reason: r.reason ?? null },
     });
-    await audit(me.id, "kyc.identity", "kyc", undefined, { status: r.status, idType: v.idType });
+    await audit(me.id, "kyc.identity", "kyc", undefined, { status: r.status, idType, region });
     if (r.status === "rejected") {
       await db().from("profiles").update({ kyc_status: "rejected" }).eq("id", me.id);
       await notify(me.id, "kyc_rejected", "Identity check failed", r.reason ?? "We couldn't verify that ID.");
       return { error: r.reason ?? "We couldn't verify that ID." };
     }
-    // keep the ID only in an encrypted, short-lived httpOnly cookie for the liveness step (never in the DB)
+    // keep the ID only in a short-lived httpOnly cookie for the liveness step (never in the DB)
     const { cookies } = await import("next/headers");
-    (await cookies()).set("ps_kyc_id", Buffer.from(JSON.stringify({ t: v.idType, n: v.idNumber })).toString("base64url"), { httpOnly: true, secure: true, sameSite: "strict", maxAge: 900, path: "/" });
+    (await cookies()).set("ps_kyc_id", Buffer.from(JSON.stringify({ t: idType, n: idNumber })).toString("base64url"), { httpOnly: true, secure: true, sameSite: "strict", maxAge: 900, path: "/" });
     await db().from("profiles").update({ kyc_status: "in_review", tier: 1 }).eq("id", me.id);
     revalidatePath("/kyc");
     return { ok: r.status };
@@ -132,7 +142,7 @@ export async function submitLiveness(selfieDataUrl: string): Promise<FormState> 
     const provider = kycFor(me.country);
     const r = await provider.verifyLiveness({ idType: id.t, idNumber: id.n, selfieBase64: m[2] });
     await db().from("kyc_verifications").insert({
-      user_id: me.id, provider: provider.name, track: me.country === "NG" ? "NG" : "GLOBAL", step: "liveness",
+      user_id: me.id, provider: provider.name, track: id.t === "NIN" || id.t === "BVN" ? "NG" : "GLOBAL", step: "liveness",
       status: r.status, id_type: id.t, id_last4: id.n.slice(-4), result: { confidence: r.confidence ?? null, reason: r.reason ?? null },
     });
     await audit(me.id, "kyc.liveness", "kyc", undefined, { status: r.status });

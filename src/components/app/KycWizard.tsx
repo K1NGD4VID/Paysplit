@@ -1,5 +1,5 @@
 "use client";
-import { Camera, Check, ChevronLeft, RotateCcw, Upload } from "lucide-react";
+import { Camera, Check, ChevronLeft, ChevronRight, RotateCcw, Upload, UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
@@ -42,11 +42,11 @@ export function KycWizard({ initialStep, country, phone, status, stripe = false,
       <section className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
         <div className="flex items-center justify-between px-3 py-2 text-sm">
           <button type="button" disabled={step <= 1 || step >= 4} onClick={() => setStep((s) => (s - 1) as Step)} className="flex items-center gap-1 text-ink-700 disabled:opacity-40"><ChevronLeft size={16} />Previous</button>
-          <Link href="/dashboard" className="text-brand-500">Do this later</Link>
+          <Link href="/dashboard" className="flex items-center gap-1 text-brand-500">Skip step<ChevronRight size={16} /></Link>
         </div>
         <div className="min-h-[460px] rounded-xl border border-ink-100 bg-white p-6 sm:p-12">
           {step === 1 && <Basics country={country} phone={phone} onDone={(nc) => { setCountry(nc); done(2); }} />}
-          {step === 2 && (useStripe ? <StripeIdentity last={stripeLast} /> : <Identity country={c} rejected={status === "rejected"} onDone={() => done(3)} />)}
+          {step === 2 && <Identity country={c} rejected={status === "rejected"} stripe={stripe} stripeLast={stripeLast} onDone={() => done(3)} />}
           {step === 3 && <Liveness onDone={(st) => done(st === "in_review" ? 5 : 4)} />}
           {step === 5 && (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
@@ -100,32 +100,85 @@ function Basics({ country, phone, onDone }: { country: string; phone: string; on
   );
 }
 
-function Identity({ country, rejected, onDone }: { country: string; rejected: boolean; onDone: () => void }) {
+/** Figma "Select Verification Region" (6517:12778): Nigeria Identity (BVN/NIN) or International ID (passport / driving licence upload). */
+function Identity({ country, rejected, stripe, stripeLast, onDone }: { country: string; rejected: boolean; stripe: boolean; stripeLast?: { status: string; reason?: string }; onDone: () => void }) {
   const [state, action] = useActionState(submitIdentity, undefined);
   useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
-  const ng = country === "NG";
+  const [region, setRegion] = useState<"NG" | "INTL">(country === "NG" ? "NG" : "INTL");
+  const [ngType, setNgType] = useState<"NIN" | "BVN">("NIN");
+  const [docType, setDocType] = useState<"PASSPORT" | "DRIVERS_LICENSE">("PASSPORT");
+  const [file, setFile] = useState<File | null>(null);
+  const [fileErr, setFileErr] = useState<string>();
+  const [drag, setDrag] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const pick = (f?: File | null) => {
+    setFileErr(undefined);
+    if (!f) return;
+    if (!["image/jpeg", "image/png"].includes(f.type)) return setFileErr("Upload a PNG or JPG image.");
+    if (f.size > 2 * 1024 * 1024) return setFileErr("The image must be 2MB or smaller.");
+    setFile(f);
+    // keep the real <input type=file> in sync so the server action receives the dropped file too
+    if (input.current) { const dt = new DataTransfer(); dt.items.add(f); input.current.files = dt.files; }
+  };
+  const viaStripe = region === "INTL" && stripe;
+  if (viaStripe) return <StripeIdentity last={stripeLast} onBack={() => setRegion("NG")} />;
   return (
-    <form action={action} className="flex flex-col">
-      <h2 className="text-2xl text-ink-850">Identity Verification</h2>
-      <p className="mt-1 text-ink-700">{ng ? "Verify with your National Identity Number (NIN) or Bank Verification Number (BVN)." : "Enter the number on your government-issued ID."}</p>
-      <div className="mt-8 flex flex-col gap-5">
-        {rejected && !state && <Alert tone="error">Your last attempt was not approved. Check the number and try again.</Alert>}
+    <form action={action} className="flex h-full flex-col">
+      <h2 className="text-[28px] font-medium text-[#171918]">Select Verification Region</h2>
+      <p className="mt-1 text-lg leading-[25px] text-[#475467]">Provide government identification credentials corresponding to your country.</p>
+      <div className="mt-[43px] flex flex-col gap-6">
+        {rejected && !state && <Alert tone="error">Your last attempt was not approved. Check your details and try again.</Alert>}
         <FormMessage state={state?.error ? state : undefined} />
-        <fieldset>
-          <legend className="mb-2 text-sm font-medium text-ink-850">ID type</legend>
-          <div className="grid grid-cols-2 gap-3">
-            {(ng ? [["NIN", "National ID (NIN)"], ["BVN", "Bank Verification No."]] : [["PASSPORT", "Passport"], ["NATIONAL_ID", "National ID"]]).map(([v, l], i) => (
-              <label key={v} className="flex cursor-pointer items-center gap-3 rounded-xl border border-ink-150 p-4 has-[:checked]:border-ink-850"><input type="radio" name="idType" value={v} defaultChecked={i === 0} className="accent-black" />{l}</label>
-            ))}
-          </div>
-        </fieldset>
-        <Field label="ID number" htmlFor="idNumber" hint={ng ? "11 digits. Sandbox test IDs: NIN 70123456789, BVN 22222222222." : undefined}>
-          <Input id="idNumber" name="idNumber" required inputMode={ng ? "numeric" : "text"} autoComplete="off" maxLength={20} placeholder={ng ? "e.g 70123456789" : "ID number"} />
-        </Field>
+        <input type="hidden" name="region" value={region} />
+        <div role="radiogroup" aria-label="Verification region" className="grid gap-2.5 sm:grid-cols-2">
+          {([["NG", "Nigeria Identity", "BVN + NIN"], ["INTL", "International ID", "Passport / Driver's License"]] as const).map(([v, t, sub]) => (
+            <button key={v} type="button" role="radio" aria-checked={region === v} onClick={() => setRegion(v)}
+              className={cx("flex items-start gap-5 rounded-[14px] border p-3 text-left text-sm", region === v ? "border-black" : "border-[#eaeaea] hover:border-ink-300")}>
+              <span className="flex-1"><span className={cx("block font-medium leading-[1.55]", region === v ? "text-black" : "text-[#131316]")}>{t}</span><span className="block leading-[1.4] text-[#888]">{sub}</span></span>
+              <span aria-hidden className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-full border-[1.5px]", region === v ? "border-black" : "border-[#e5e7ea]")}>{region === v && <span className="h-3 w-3 rounded-full bg-black" />}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span id="method-label" className="text-sm font-medium leading-5 text-[#344054]">Select Identity Verification Method *</span>
+          <Tabs labelledBy="method-label" value={region === "NG" ? ngType : docType}
+            options={region === "NG" ? [["NIN", "NIN"], ["BVN", "BVN"]] : [["PASSPORT", "Passport"], ["DRIVERS_LICENSE", "Driver’s License"]]}
+            onChange={(v) => (region === "NG" ? setNgType(v as "NIN" | "BVN") : setDocType(v as "PASSPORT" | "DRIVERS_LICENSE"))} />
+          <input type="hidden" name="idType" value={region === "NG" ? ngType : docType} />
+          {region === "NG" ? (
+            <div className="mt-1.5">
+              <Input id="idNumber" name="idNumber" required inputMode="numeric" autoComplete="off" maxLength={11} aria-label={`${ngType} number`} placeholder={`Enter your 11-digit ${ngType}`} className="h-[60px] rounded-[12px] border-[#e4e7ec]" />
+              <p className="mt-1.5 text-xs text-[#475467]">Sandbox test IDs: NIN 70123456789, BVN 22222222222. We only keep the last 4 digits.</p>
+            </div>
+          ) : (
+            <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
+              className={cx("mt-1.5 flex cursor-pointer flex-col items-center gap-3 rounded-[12px] border bg-white px-6 py-4 text-center", drag ? "border-brand-500 bg-brand-50" : "border-[#e4e7ec]")}>
+              <input ref={input} type="file" name="document" accept="image/png,image/jpeg" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+              <span className="grid h-10 w-10 place-items-center rounded-full border-[6px] border-[#f9fafb] bg-[#f2f4f7] text-[#475467]"><UploadCloud size={18} /></span>
+              {file ? (
+                <span className="text-sm"><span className="font-semibold text-[#202d62]">{file.name}</span><span className="block text-xs text-[#475467]">{(file.size / 1024).toFixed(0)} KB · click to change</span></span>
+              ) : (
+                <span className="text-sm"><span className="font-semibold text-[#202d62]">Click to upload</span> <span className="text-[#475467]">or drag and drop</span><span className="block text-xs leading-[18px] text-[#475467]">PNG, JPG (up to 2MB)</span></span>
+              )}
+            </label>
+          )}
+          {fileErr && <p role="alert" className="text-xs text-danger">{fileErr}</p>}
+        </div>
         <label className="flex items-start gap-2 text-sm text-ink-800"><input type="checkbox" required className="mt-0.5 h-4 w-4 accent-brand-500" />I consent to PaySplit verifying my identity with a licensed provider.</label>
       </div>
-      <SubmitButton size="lg" className="mt-12 w-full" pendingText="Verifying…">Verify identity</SubmitButton>
+      <SubmitButton className="mt-12 h-[60px] w-full rounded-[12px] text-base" disabled={region === "INTL" && !file} pendingText="Verifying…">Submit for verification</SubmitButton>
     </form>
+  );
+}
+
+function Tabs({ value, options, onChange, labelledBy }: { value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void; labelledBy: string }) {
+  return (
+    <div role="tablist" aria-labelledby={labelledBy} className="flex w-fit items-center rounded-[14px] bg-[#f9f9f9] p-[3px]">
+      {options.map(([v, l]) => (
+        <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onChange(v)}
+          className={cx("rounded-[12px] border px-3 py-2 text-sm leading-[1.5]", value === v ? "border-white bg-black/5 font-medium text-black" : "border-transparent text-[#888]")}>{l}</button>
+      ))}
+    </div>
   );
 }
 
@@ -174,7 +227,7 @@ function Liveness({ onDone }: { onDone: (status?: string) => void }) {
   );
 }
 
-function StripeIdentity({ last }: { last?: { status: string; reason?: string } }) {
+function StripeIdentity({ last, onBack }: { last?: { status: string; reason?: string }; onBack?: () => void }) {
   const [state, action] = useActionState(startStripeIdentity, undefined);
   return (
     <form action={action} className="flex flex-col">
@@ -191,6 +244,7 @@ function StripeIdentity({ last }: { last?: { status: string; reason?: string } }
         <label className="flex items-start gap-2 text-sm text-ink-800"><input type="checkbox" required className="mt-0.5 h-4 w-4 accent-brand-500" />I consent to PaySplit verifying my identity with Stripe.</label>
       </div>
       <SubmitButton size="lg" className="mt-12 w-full" pendingText="Opening Stripe…">Continue to Stripe</SubmitButton>
+      {onBack && <button type="button" onClick={onBack} className="mt-4 text-sm text-brand-500">Use a Nigerian NIN or BVN instead</button>}
     </form>
   );
 }

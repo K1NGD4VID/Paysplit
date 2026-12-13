@@ -12,7 +12,8 @@ export interface IdentityResult {
 }
 export interface VerificationProvider {
   readonly name: string;
-  verifyIdentity(input: { idType: IdType; idNumber: string; firstName: string; lastName: string; country: string }): Promise<IdentityResult>;
+  /** documentBase64: photo of the ID's front (international track), base64 without data: prefix */
+  verifyIdentity(input: { idType: IdType; idNumber: string; firstName: string; lastName: string; country: string; documentBase64?: string }): Promise<IdentityResult & { documentNumber?: string }>;
   /** selfie is a base64 JPEG/PNG without data: prefix */
   verifyLiveness(input: { idType: IdType; idNumber: string; selfieBase64: string }): Promise<IdentityResult & { confidence?: number }>;
   handleWebhook?(rawBody: string, headers: Headers): Promise<{ providerRef: string; status: KycStatus } | null>;
