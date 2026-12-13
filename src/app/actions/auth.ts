@@ -7,6 +7,7 @@ import { issueEmailCode, verifyEmailCode } from "@/lib/server/email-otp";
 import { env } from "@/lib/server/env";
 import { notify } from "@/lib/server/notify";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
+import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/server/supabase";
 
 export type FormState = { error?: string; ok?: string; id?: string; fields?: Record<string, string> } | undefined;
@@ -110,6 +111,27 @@ export async function updatePassword(_: FormState, fd: FormData): Promise<FormSt
   await audit(u.user.id, "auth.password_changed", "user", u.user.id);
   await notify(u.user.id, "security_login", "Your password was changed", "If you didn't do this, contact support immediately.");
   return { ok: "Password updated." };
+}
+
+/** In-app Change Password (Figma 6389:17022): checks the current password, then sets the new one. */
+export async function changePassword(_: FormState, fd: FormData): Promise<FormState> {
+  const parsed = z.object({ current: z.string().min(1, "Enter your current password"), password }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const sb = await supabaseServer();
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user?.email) return { error: "Please sign in again." };
+  if (await limited("change-password", u.user.id)) return { error: "Too many attempts. Try again in a few minutes." };
+  if (parsed.data.current === parsed.data.password) return { error: "Choose a password you haven't used here." };
+  // Verify the current password on a throwaway client so the signed-in session is untouched.
+  const check = createClient(env.supabaseUrl!, env.supabaseAnon!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: bad } = await check.auth.signInWithPassword({ email: u.user.email, password: parsed.data.current });
+  if (bad) return { error: "Your current password is incorrect." };
+  await check.auth.signOut({ scope: "local" });
+  const { error } = await sb.auth.updateUser({ password: parsed.data.password });
+  if (error) return { error: error.message };
+  await audit(u.user.id, "auth.password_changed", "user", u.user.id);
+  await notify(u.user.id, "security_login", "Your password was changed", "If you didn't do this, contact support immediately.");
+  return { ok: "Password changed." };
 }
 
 export async function signOut() {

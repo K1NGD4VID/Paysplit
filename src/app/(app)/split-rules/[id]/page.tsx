@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { RuleActions } from "@/components/app/RuleForm";
-import { MCard, MDetails, MHeader } from "@/components/mobile/Mobile";
-import { Badge, PageHeader } from "@/components/ui";
+import { MHeader } from "@/components/mobile/Mobile";
+import { PageHeader } from "@/components/ui";
 import { formatBps, formatMoney } from "@/lib/core/money";
 import { requireUser } from "@/lib/server/auth";
 import { getBeneficiaries, getMain, getRules, getWallets, projectRule } from "@/lib/server/queries";
@@ -23,23 +23,39 @@ export default async function RuleDetails({ params }: { params: Promise<{ id: st
   const dest = r.dest_type === "wallet" ? `${wallets.find((w) => w.id === r.wallet_id)?.name ?? "Archived wallet"} (wallet)` : (() => { const b = bens.find((x) => x.id === r.beneficiary_id); return b ? `${b.name} (${b.bank_name})` : "Removed beneficiary"; })();
   const kycOk = me.kyc_status === "approved";
   const status = r.draft ? "Draft" : r.active ? (kycOk ? "Active" : "Starts after verification") : "Paused";
-  const wOpts = wallets.map((w) => ({ id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, ccy)})` }));
-  const bOpts = bens.map((b) => ({ id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}` }));
-  const actions = <RuleActions rule={{ ...r, value: Number(r.value) }} wallets={wOpts} beneficiaries={bOpts} currency={ccy} destLabel={dest} kycApproved={kycOk} deletedHref="/split-rules" />;
+  const wOpts = wallets.map((w) => ({ id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, ccy)})`, name: w.name, color: w.color }));
+  const bOpts = bens.map((b) => ({ id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}`, name: b.name, sub: b.bank_name }));
+  const ruleProps = { rule: { ...r, value: Number(r.value) }, wallets: wOpts, beneficiaries: bOpts, currency: ccy, destLabel: dest, kycApproved: kycOk, deletedHref: "/split-rules" };
+  const actions = <RuleActions {...ruleProps} />;
+  const destShort = r.dest_type === "wallet" ? (wallets.find((w) => w.id === r.wallet_id)?.name ?? "Archived wallet") : (bens.find((x) => x.id === r.beneficiary_id)?.name ?? "Removed beneficiary");
+  const value = r.method === "fixed" ? formatMoney(Number(r.value), ccy) : formatBps(Number(r.value));
+  const row = (k: string, v: string) => <div key={k} className="flex items-center justify-between gap-4 text-[14px]"><dt className="shrink-0 text-[#8e8e8e]">{k}</dt><dd className="truncate text-right font-medium text-[#171918]">{v}</dd></div>;
+  /* Figma Salary Rules- Details 6501:16077 */
   const card = (
-    <MCard className="card-glow p-4">
-      <div className="flex items-center justify-between"><span className="rounded-[6px] bg-brand-50 px-2 py-0.5 text-[12px] text-brand-600">{r.method === "fixed" ? "Fixed Amount" : "Percentage"}</span><Badge tone={r.active && kycOk && !r.draft ? "success" : "pending"}>{status}</Badge></div>
-      <p className="mt-4 font-[family-name:var(--font-greet)] text-[32px] font-bold text-[#171918]">{r.method === "fixed" ? formatMoney(Number(r.value), ccy) : formatBps(Number(r.value))}</p>
-      <p className="mt-1 inline-block rounded-[6px] bg-[#E8F8EC] px-2 py-0.5 text-[12px] text-[#1F9D3A]">{formatMoney(thisMonth, ccy)} allocated this month</p>
-      <div className="mt-4"><MDetails rows={[["Rule Name", r.name], ["Destination", dest], ["Condition", `Every pay-in · priority ${r.priority}`], ["Method", r.method === "fixed" ? "Fixed amount" : "Percentage of salary"], ["Planned per month", formatMoney(projectRule(r, base), ccy)]]} /></div>
-    </MCard>
+    <div className="flex flex-col gap-[10px] rounded-[10px] bg-white p-[10px]">
+      <div className="flex flex-col gap-3">
+        <span className="w-fit rounded-[8px] border border-[#e4e4e4] bg-[#f9f9f9] px-3 py-[5px] text-[14px] text-black">{r.method === "fixed" ? "Fixed Amount" : "Percentage"}</span>
+        <div className="flex flex-wrap items-center gap-[6px]">
+          <p className="font-[family-name:var(--font-greet)] text-[30px] font-bold text-[#171918]">{formatMoney(thisMonth, ccy)}</p>
+          <span className="flex h-[21px] items-center rounded-[20px] bg-[#eef5f0] px-[6px] text-[12px] font-medium leading-[1.4] text-[#589e67]">Allocated this month</span>
+        </div>
+      </div>
+      <hr className="border-[#ececec]" />
+      <dl className="flex flex-col gap-3">
+        {row("Rule Name", r.name)}
+        {row("Destination", destShort)}
+        {row("Condition", me.employer ? `Salary from ${me.employer}` : "Every pay-in")}
+        {row("Method", value)}
+        {status !== "Active" && row("Status", status)}
+        {row("Planned per month", formatMoney(projectRule(r, base), ccy))}
+      </dl>
+    </div>
   );
   return (
     <>
-      <div className="-mx-4 px-4 md:hidden">
-        <MHeader title="Rule Details" back="/split-rules" />
+      <div className="-mx-4 min-h-dvh bg-[#f7f7f7] px-4 pb-32 md:hidden">
+        <MHeader title="Details" back="/split-rules" className="pb-[17px] pt-[31px]" action={<RuleActions {...ruleProps} kebab />} />
         {card}
-        <div className="mt-4 flex justify-center rounded-[12px] bg-white p-2">{actions}</div>
       </div>
       <div className="pt-6 max-md:hidden">
         <PageHeader title={r.name} crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Split Rules", href: "/split-rules" }, { label: r.name }]} action={actions} />

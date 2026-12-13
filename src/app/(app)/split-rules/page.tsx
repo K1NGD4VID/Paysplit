@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { AddRuleButton, EditPaydayButton, PreviewSplitButton, RuleActions, type Preset } from "@/components/app/RuleForm";
 import { Alert, Badge, cx, Empty, PageHeader, Td, Th } from "@/components/ui";
-import { MCard, MEmpty, MHeader, MTabs } from "@/components/mobile/Mobile";
-import { ChevronRight } from "lucide-react";
+import { MEmpty } from "@/components/mobile/Mobile";
+import { ArrowRight } from "iconsax-reactjs";
 import { nextRunDate } from "@/lib/core/cycle";
 import { formatBps, formatMoney } from "@/lib/core/money";
 import { requireUser } from "@/lib/server/auth";
@@ -10,7 +10,7 @@ import { db } from "@/lib/server/supabase";
 import { getBeneficiaries, getMain, getRules, getWallets, projectRule } from "@/lib/server/queries";
 
 export const metadata = { title: "Split Rules" };
-const COLORS = ["#33A7F5", "#2EE6E6", "#111111", "#0F324A", "#1F3FA8", "#5CB9F7", "#8B3DFF", "#FF9538"];
+const COLORS = ["#33A7F5", "#33F5F1", "#121212", "#0C466D", "#0F3795", "#5CB9F7", "#8B3DFF", "#FF9538"];
 
 export default async function RulesPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string; newRule?: string }> }) {
   const sp = await searchParams;
@@ -31,62 +31,72 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
   const pct = base ? Math.min(100, Math.round((total / base) * 100)) : 0;
   const q = (sp.q ?? "").toLowerCase();
   const shown = rules.filter((r) => (sp.filter === "active" ? r.active : sp.filter === "paused" ? !r.active && !r.draft : sp.filter === "draft" ? r.draft : true) && (!q || r.name.toLowerCase().includes(q) || destName(r).toLowerCase().includes(q)));
-  const wOpts = wallets.map((w) => ({ id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, ccy)})` }));
-  const bOpts = bens.map((b) => ({ id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}` }));
+  const wOpts = wallets.map((w) => ({ id: w.id, label: `${w.name} (current bal: ${formatMoney(w.balance, ccy)})`, name: w.name, color: w.color }));
+  const bOpts = bens.map((b) => ({ id: b.id, label: `${b.name} · ${b.bank_name} ****${b.account_number.slice(-4)}`, name: b.name, sub: b.bank_name }));
   const nextPriority = Math.min(100, (Math.max(0, ...rules.map((r) => r.priority)) + 5) - ((Math.max(0, ...rules.map((r) => r.priority)) + 5) % 5));
   const tab = (k: string, l: string) => <Link href={k === "all" ? "/split-rules" : `/split-rules?filter=${k}`} aria-current={(sp.filter ?? "all") === k ? "true" : undefined} className={cx("rounded-lg px-3 py-1.5", (sp.filter ?? "all") === k ? "bg-white shadow-sm" : "text-ink-700")}>{l}</Link>;
 
   const mf = sp.filter === "active" || sp.filter === "paused" || sp.filter === "draft" ? sp.filter : "all";
-  const stat = (k: string, v: string, tone?: string) => <div className="rounded-[12px] bg-white/70 p-3"><p className="text-[12px] text-[#6b6b6b]">{k}</p><p className={cx("mt-1 text-[16px] font-semibold", tone ?? "text-[#171918]")}>{v}</p></div>;
+  const stat = (k: string, v: string, tone?: string) => <div className="flex min-w-0 flex-col gap-5 rounded-[12px] bg-white px-[10px] py-[7px] font-medium"><p className="truncate text-[10px] text-[#555653]">{k}</p><p className={cx("truncate text-[20px]", tone ?? "text-[#171918]")}>{v}</p></div>;
+  const destShort = (r: (typeof rules)[number]) => r.dest_type === "wallet" ? (wallets.find((w) => w.id === r.wallet_id)?.name ?? "Archived wallet") : (bens.find((x) => x.id === r.beneficiary_id)?.name ?? "Removed beneficiary");
   return (
     <>
-    {/* phone: Figma Split Rules 6334:11768 */}
-    <div className="-mx-4 md:hidden">
-      <MHeader title="Split Rules" center />
-      <div className="px-4">
-        <MCard className="card-glow p-4">
-          <div className="flex items-center justify-between text-[14px]"><span className="text-[#555653]">Allocation Progress</span><b className="font-semibold text-[#171918]">{pct}% of salary</b></div>
-          <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-[#e4e4e4]" role="img" aria-label={`${pct}% of salary allocated`}>
-            {allocations.map((a) => <span key={a.r.id} className="h-full" style={{ width: `${base ? (a.amt / base) * 100 : 0}%`, backgroundColor: a.color }} />)}
+    {/* phone: Figma Split Rules 6334:11769 */}
+    <div className="-mx-4 min-h-dvh bg-[#f7f7f7] pb-32 md:hidden">
+      <header className="bg-white pb-[17px] pt-[11px] text-center"><h1 className="text-[16px] font-medium text-[#171918]">Split Rules</h1></header>
+      <section aria-label="Allocation summary" className="mx-4 mt-[10px] flex flex-col gap-[10px] overflow-hidden rounded-[20px] border border-[#d6edfd80] px-[10px] py-4" style={{ backgroundImage: "linear-gradient(180deg, #eaf6ff 0%, rgba(234,246,255,0) 100%), linear-gradient(#fff, #fff)" }}>
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between text-[14px]"><span className="text-[#696969]">Allocation Progress</span><span className="font-medium text-[#121212]">{pct}% of Salary</span></div>
+            <div className="flex h-[26px] w-full overflow-hidden rounded-[8px] bg-[#ecececab]" role="img" aria-label={`${pct}% of salary allocated`}>
+              {allocations.map((a) => <span key={a.r.id} className="hatch-figma h-full" style={{ width: `${base ? (a.amt / base) * 100 : 0}%`, backgroundColor: a.color }} />)}
+            </div>
           </div>
-          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[#555653]">
-            {allocations.map((a) => <li key={a.r.id} className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ background: a.color }} />{a.r.name}</li>)}
+          <ul className="flex flex-wrap gap-x-[10px] gap-y-[10px]">
+            {allocations.map((a) => <li key={a.r.id} className="flex items-center gap-1 text-[12px] text-[#171918]"><i className="size-[10px] rounded-full" style={{ background: a.color }} />{a.r.name}</li>)}
+            <li className="flex basis-full items-center gap-1 text-[12px] text-[#171918]"><i className="size-[10px] rounded-full bg-[#d7d7d7]" />Spend Balance</li>
           </ul>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {stat("Monthly Salary Baseline", base ? formatMoney(base, ccy) : "Not set")}
-            {stat("Spend Account Remainder", formatMoney(Math.max(0, base - total), ccy), "text-[#1F9D3A]")}
-            {stat("Total Allocated", formatMoney(total, ccy))}
-            {stat("Total Unallocated", formatMoney(Math.max(0, base - total), ccy))}
+        </div>
+        <div className="grid grid-cols-2 gap-x-[6px] gap-y-1 rounded-[20px] bg-[#ebf6fe] p-[6px]">
+          {stat("Monthly Salary Baseline", base ? formatMoney(base, ccy) : "Not set")}
+          {stat("Spend Account Remainder", formatMoney(Math.max(0, base - total), ccy), "text-[#0f9523]")}
+          {stat("Total Allocated", formatMoney(total, ccy))}
+          {stat("Total Unallocated", formatMoney(Math.max(0, base - total), ccy))}
+        </div>
+        {!base && <Link href="/settings/profile" className="text-center text-[13px] text-[#33a7f5] underline">Set your monthly salary</Link>}
+      </section>
+      <section aria-label="Salary rules" className="mx-4 mt-[30px] flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
+          <h2 className="text-[14px] font-medium text-[#171918]">Salary Rules</h2>
+          <div className="flex items-center justify-between gap-2">
+            <nav aria-label="Filter rules" className="flex h-10 items-center overflow-hidden rounded-[12px] border border-[#e4e4e4] bg-[#e4e4e445] p-[2px]">
+              {([["all", "All", "/split-rules"], ["active", "Active", "/split-rules?filter=active"], ["paused", "Paused", "/split-rules?filter=paused"], ["draft", "Draft", "/split-rules?filter=draft"]] as const).map(([k, l, h]) => (
+                <Link key={k} href={h} aria-current={mf === k ? "page" : undefined} className={cx("flex h-full items-center rounded-[10px] px-2 text-[14px] text-black", mf === k && "bg-white")}>{l}</Link>
+              ))}
+            </nav>
+            <AddRuleButton phone key={`m-${sp.newRule ?? "add"}`} wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} preset={preset} kycApproved={kycOk} />
           </div>
-          {!base && <Link href="/settings/profile" className="mt-3 block text-[13px] text-brand-500 underline">Set your monthly salary</Link>}
-        </MCard>
-        <div className="mt-5 flex items-center justify-between"><h2 className="text-[16px] font-medium text-[#171918]">Salary Rules</h2></div>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <MTabs active={mf} items={[{ key: "all", label: "All", href: "/split-rules" }, { key: "active", label: "Active", href: "/split-rules?filter=active" }, { key: "paused", label: "Paused", href: "/split-rules?filter=paused" }, { key: "draft", label: "Draft", href: "/split-rules?filter=draft" }]} />
         </div>
-        <ul className="mt-3 flex flex-col gap-2">
-          {shown.map((r) => (
-            <li key={r.id}>
-              <Link href={`/split-rules/${r.id}`} className="flex items-center gap-3 rounded-[12px] border border-[#e4e4e480] bg-white p-3">
-                <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-medium text-[#171918]">{r.name}</span><span className="block truncate text-[12px] text-[#6b6b6b]">{destName(r)}</span></span>
-                <span className="flex flex-col items-end gap-1">
-                  <span className="rounded-[6px] bg-brand-50 px-2 py-0.5 text-[11px] text-brand-600">{r.method === "fixed" ? "Fixed Amount" : "Percentage"}</span>
-                  <span className="text-[11px] text-[#6b6b6b]">{r.draft ? "Draft" : r.active ? (kycOk ? "Active" : "Starts after KYC") : "Paused"}</span>
-                </span>
-                <ChevronRight size={18} className="shrink-0 text-[#c4c4c4]" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {shown.length > 0 && (
+          <ul className="flex flex-col gap-3">
+            {shown.map((r) => (
+              <li key={r.id}>
+                <Link href={`/split-rules/${r.id}`} className="flex h-[68px] items-center justify-between gap-2 rounded-[12px] bg-white px-[10px]">
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <span className="flex min-w-0 flex-col gap-1"><span className="truncate text-[14px] font-medium text-[#171918]">{r.name}</span><span className="truncate text-[12px] text-[#9e9e9e]">{destShort(r)}</span></span>
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className={cx("flex h-[21px] items-center rounded-[20px] px-[6px] text-[12px] font-medium leading-[1.4]", r.active && !r.draft ? "bg-[#eef5f0] text-[#589e67]" : "bg-[#f4f4f4] text-[#727272]")}>{r.method === "fixed" ? "Fixed Amount" : "Percentage"}</span>
+                      {(r.draft || !r.active || !kycOk) && <span className="text-[11px] text-[#9e9e9e]">{r.draft ? "Draft" : r.active ? "Starts after KYC" : "Paused"}</span>}
+                    </span>
+                  </span>
+                  <ArrowRight size={18} color="#e4e4e4" className="shrink-0" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
         {shown.length === 0 && <MEmpty title={rules.length ? "No rules match" : "No Split Rule Yet"} body={rules.length ? undefined : "Create a rule to send part of every pay-in to a wallet or a person."} />}
-        <div className="mt-4 flex flex-col [&>button]:w-full">
-          <AddRuleButton key={`m-${sp.newRule ?? "add"}`} wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} preset={preset} kycApproved={kycOk} />
-        </div>
-        <MCard className="mt-4 flex items-center justify-between gap-3 p-4">
-          <div><p className="text-[12px] text-[#6b6b6b]">Next expected split date</p><p className="mt-1 text-[16px] font-semibold text-[#171918]">{nextDate}</p></div>
-          <EditPaydayButton payday={me.payday_day} cycle={me.pay_cycle_mode} />
-        </MCard>
-      </div>
+      </section>
     </div>
     <div className="pt-6 max-md:hidden">
       <PageHeader title="Split Rules" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Split Rules" }]} action={<div className="flex flex-wrap gap-3"><PreviewSplitButton currency={ccy} baseline={base} rules={rules.map((r) => ({ id: r.id, name: r.name, dest: destName(r), priority: r.priority, method: r.method, value: Number(r.value), active: r.active, draft: r.draft }))} /><AddRuleButton key={sp.newRule ?? "add"} wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} preset={preset} kycApproved={kycOk} /></div>} />

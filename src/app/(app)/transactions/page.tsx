@@ -2,7 +2,7 @@ import { CloudUpload } from "lucide-react";
 import Link from "next/link";
 import { ActivityTable } from "@/components/app/ActivityTable";
 import { ButtonLink, PageHeader } from "@/components/ui";
-import { MActivityList, MEmpty, MHeader, MTabs } from "@/components/mobile/Mobile";
+import { MActivityList, MEmpty, MTabs } from "@/components/mobile/Mobile";
 import { Export, SearchNormal1 } from "iconsax-reactjs";
 import { requireUser } from "@/lib/server/auth";
 import { ACTIVITY_STATUSES, getActivity } from "@/lib/server/queries";

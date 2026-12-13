@@ -1,6 +1,9 @@
-import { Bell, ChevronRight, Download, FileText, KeyRound, Landmark, LogOut, UserRound } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowRight2, Bank, DocumentDownload, DocumentText, Logout as LogoutIcon, Notification, PasswordCheck } from "iconsax-reactjs";
+import { Fragment, type ReactNode } from "react";
+import { MCopy } from "@/components/mobile/Menus";
 import { signOut } from "@/app/actions/auth";
-import { MCard, MHeader, MRow } from "@/components/mobile/Mobile";
+import { BackArrow } from "@/components/mobile/Mobile";
 import Link from "next/link";
 import { CopyButton, CreateAccountButton, NotificationPrefs, ProfileForm } from "@/components/app/SettingsForms";
 import { WalletIcon, walletTone } from "@/components/app/WalletBits";
@@ -15,35 +18,53 @@ export default async function Settings() {
   const me = await requireUser();
   const [main, wallets] = await Promise.all([getMain(me), getWallets(me.id)]);
   const accountId = `USER${me.id.replace(/-/g, "").slice(0, 7).toUpperCase()}`;
-  const ic = (I: typeof Bell) => <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#f4f4f3] text-[#171918]"><I size={18} /></span>;
+  const row = (href: string, title: string, icon: ReactNode, file?: boolean) => {
+    const inner = <>{icon}<span className="flex-1 text-left font-[family-name:var(--font-display)] text-[16px] font-medium leading-[1.6] text-[#323232]">{title}</span><ArrowRight2 size={18} color="#8e8e8e" /></>;
+    return file ? <a key={href} href={href} className="flex items-center gap-3">{inner}</a> : <Link key={href} href={href} className="flex items-center gap-3">{inner}</Link>;
+  };
+  const group = (title: string, rows: ReactNode[]) => (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-[family-name:var(--font-display)] text-[16px] font-medium text-[#323232]">{title}</h2>
+      <div className="flex flex-col items-end gap-3 rounded-[16px] bg-white px-3 py-4">
+        {rows.map((r, i) => <Fragment key={i}>{i > 0 && <hr className="w-[calc(100%-36px)] border-[#f0f0f0]" />}<div className="w-full">{r}</div></Fragment>)}
+      </div>
+    </section>
+  );
   return (
     <>
-    {/* phone: Figma Profile 6385:15866 */}
-    <div className="-mx-4 px-4 md:hidden">
-      <MHeader title="Profile" center />
-      <MCard className="card-glow flex items-center gap-3 p-4">
-        <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand-850 text-xl text-white">{(me.first_name[0] ?? "U").toUpperCase()}</span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-semibold text-[#171918]">{me.first_name} {me.last_name}</p>
-          <p className="flex items-center gap-1 text-[12px] text-[#6b6b6b]">Account ID: {accountId}<CopyButton text={accountId} label="account ID" /></p>
+    {/* phone: Figma Profile/settings 6385:15867 */}
+    <div className="-mx-4 min-h-dvh bg-[#f7f7f7] px-4 pb-32 md:hidden">
+      <div className="relative h-[65px]">
+        <Link href="/dashboard" aria-label="Back" className="absolute left-0 top-[-9px] flex items-center rounded-[32px] border border-[#d6edfd] p-[10px]"><BackArrow /></Link>
+        <h1 className="absolute left-1/2 top-2 -translate-x-1/2 text-[16px] font-medium text-[#171918]">Profile</h1>
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-[10px] rounded-[16px] bg-white px-[10px] py-4">
+          <Link href="/settings/profile" className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-center gap-[6px]">
+              <span aria-hidden className="grid size-[50px] shrink-0 place-items-center rounded-full bg-[#33a7f5] text-[20px] font-medium text-white">{(me.first_name[0] ?? "U").toUpperCase()}{(me.last_name[0] ?? "").toUpperCase()}</span>
+              <span className="flex min-w-0 flex-col gap-1 text-[14px]"><span className="truncate font-medium text-black">{me.first_name} {me.last_name}</span><span className="truncate leading-[1.45] text-[#888]">@{me.email.split("@")[0]}</span></span>
+            </span>
+            <ArrowRight size={24} color="#e4e4e4" className="shrink-0" />
+          </Link>
+          <div className="flex items-center gap-[10px] text-[14px] leading-[1.45]"><span className="text-[#888]">Account ID:</span><span className="flex items-center gap-[7px] text-black">{accountId}<MCopy text={accountId} label="account ID" /></span></div>
         </div>
-        <Badge tone={statusTone(me.kyc_status)}>{statusLabel(me.kyc_status === "not_started" ? "unverified" : me.kyc_status)}</Badge>
-      </MCard>
-      {me.kyc_status !== "approved" && <ButtonLink href="/kyc" variant="outline" className="mt-3 w-full">Complete verification</ButtonLink>}
-      <h2 className="mb-2 mt-5 text-[14px] text-[#6b6b6b]">Main</h2>
-      <div className="flex flex-col gap-2">
-        <MRow href="/settings/account" title="Account Details" sub="Your salary account number" icon={ic(Landmark)} />
-        <MRow href="/settings/profile" title="Profile Details" sub="Name, phone, employer, salary, payday" icon={ic(UserRound)} />
-        <MRow href="/settings/notifications" title="Notification Preference" sub="Push, SMS and email" icon={ic(Bell)} />
+        {me.kyc_status !== "approved" && <ButtonLink href="/kyc" variant="outline" className="w-full">Complete verification</ButtonLink>}
+        <div className="flex flex-col gap-3">
+          {group("Main", [
+            row("/settings/account", "Account Details", <Bank size={24} color="#33a7f5" />),
+            row("/settings/notifications", "Notification Preference", <Notification size={24} color="#33a7f5" />),
+          ])}
+          {group("Security", [
+            row("/settings/password", "Change Password", <PasswordCheck size={24} color="#33a7f5" />),
+            row("/api/export/me", "Download My Data", <DocumentDownload size={24} color="#33a7f5" />, true),
+            row("/api/export/statement", "Account Statement", <DocumentText size={24} color="#33a7f5" />, true),
+          ])}
+          {group("Actions", [
+            <form key="out" action={signOut}><button className="flex w-full items-center gap-3 font-[family-name:var(--font-display)] text-[16px] font-medium leading-[1.6] text-[#ff383c]"><LogoutIcon size={24} color="#ff383c" />Logout</button></form>,
+          ])}
+        </div>
       </div>
-      <h2 className="mb-2 mt-5 text-[14px] text-[#6b6b6b]">Security</h2>
-      <div className="flex flex-col gap-2">
-        <MRow href="/reset-password" title="Change Password" icon={ic(KeyRound)} />
-        <a href="/api/export/me" className="flex items-center gap-3 rounded-[12px] bg-white px-3 py-3.5 shadow-[0_0_0_1px_#f0f0f0]">{ic(Download)}<span className="flex-1 text-[14px] text-[#171918]">Download my data</span></a>
-        <a href="/api/export/statement" className="flex items-center gap-3 rounded-[12px] bg-white px-3 py-3.5 shadow-[0_0_0_1px_#f0f0f0]">{ic(FileText)}<span className="flex-1 text-[14px] text-[#171918]">Account statement (CSV)</span></a>
-      </div>
-      <h2 className="mb-2 mt-5 text-[14px] text-[#6b6b6b]">Actions</h2>
-      <form action={signOut}><button className="flex w-full items-center gap-3 rounded-[12px] bg-white px-3 py-3.5 text-[14px] text-[#D64545] shadow-[0_0_0_1px_#f0f0f0]"><span aria-hidden className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#FDECEC]"><LogOut size={18} /></span>Logout</button></form>
     </div>
     <div className="pt-6 max-md:hidden">
       <PageHeader title="Profile & Setting" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Profile & Setting" }]} />
@@ -96,7 +117,7 @@ export default async function Settings() {
           <section className="flex flex-col gap-2">
             <h2 className="px-2">Security & privacy</h2>
             <div className="flex flex-col divide-y divide-ink-100 rounded-xl border border-ink-100 bg-white">
-              <div className="flex items-center justify-between p-4"><span><span className="block text-sm">Password</span><span className="text-xs text-ink-600">Change the password you sign in with</span></span><ButtonLink href="/reset-password" variant="outline" size="sm">Change password</ButtonLink></div>
+              <div className="flex items-center justify-between p-4"><span><span className="block text-sm">Password</span><span className="text-xs text-ink-600">Change the password you sign in with</span></span><ButtonLink href="/settings/password" variant="outline" size="sm">Change password</ButtonLink></div>
               <div className="flex items-center justify-between p-4"><span><span className="block text-sm">Download my data</span><span className="text-xs text-ink-600">A JSON export of everything we store about you</span></span><ButtonLink href="/api/export/me" prefetch={false} variant="ghost" size="sm">Export</ButtonLink></div>
               <div className="flex items-center justify-between p-4"><span><span className="block text-sm">Account statement</span><span className="text-xs text-ink-600">All income and splits as CSV</span></span><ButtonLink href="/api/export/statement" prefetch={false} variant="ghost" size="sm">Download CSV</ButtonLink></div>
             </div>

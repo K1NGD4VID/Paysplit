@@ -32,7 +32,7 @@ export function Field({ label, error, hint, children, htmlFor }: { label: string
 }
 const inputCls = "h-[60px] w-full rounded-[12px] border border-[#D0D5DD] bg-white px-4 text-[15px] text-ink-850 placeholder:text-ink-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-ink-50 max-md:h-[50px] max-md:border-[#ededed] max-md:px-[14px] max-md:text-[16px] max-md:text-black max-md:placeholder:text-[#667085]";
 export const Input = ({ className, ...p }: ComponentProps<"input">) => <input className={cx(inputCls, className)} {...p} />;
-export const Select = ({ className, ...p }: ComponentProps<"select">) => <select className={cx(inputCls, "appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23414141%22 stroke-width=%222%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[right_1rem_center] bg-no-repeat pr-10", className)} {...p} />;
+export const Select = ({ className, ...p }: ComponentProps<"select">) => <select className={cx(inputCls, "appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23414141%22 stroke-width=%222%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[right_1rem_center] bg-no-repeat pr-10 ps-select", className)} {...p} />;
 
 /** Two buttons side by side under a divider (modal footers). */
 export function ButtonRow({ children, className }: { children: ReactNode; className?: string }) {

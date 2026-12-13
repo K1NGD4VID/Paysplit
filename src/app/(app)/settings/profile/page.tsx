@@ -7,11 +7,12 @@ export const metadata = { title: "Profile Details" };
 export default async function ProfileDetails() {
   const me = await requireUser();
   return (
-    <div className="mx-auto max-w-2xl max-md:-mx-4 max-md:px-4 md:pt-6">
-      <MHeader title="Profile Details" back="/settings" />
-      <div className="mb-4 flex flex-col items-center gap-2">
-        <span aria-hidden className="grid h-20 w-20 place-items-center rounded-full bg-brand-850 text-2xl text-white">{(me.first_name[0] ?? "U").toUpperCase()}</span>
-        <p className="text-[16px] font-semibold">{me.first_name} {me.last_name}</p>
+    <div className="mx-auto max-w-2xl max-md:-mx-4 max-md:min-h-dvh max-md:bg-[#f7f7f7] max-md:px-4 max-md:pb-32 md:pt-6">
+      {/* Figma Profile Details 6572:11224 */}
+      <MHeader title="Profile Details" back="/settings" className="pb-[32px] pt-[17px]" />
+      <div className="mb-6 flex flex-col items-center gap-2">
+        <span aria-hidden className="grid size-[100px] place-items-center rounded-full bg-[#33a7f5] text-[32px] font-medium text-white">{(me.first_name[0] ?? "U").toUpperCase()}{(me.last_name[0] ?? "").toUpperCase()}</span>
+        <p className="text-[16px] font-semibold md:block max-md:hidden">{me.first_name} {me.last_name}</p>
       </div>
       <ProfileForm p={me} />
     </div>
