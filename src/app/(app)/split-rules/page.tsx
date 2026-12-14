@@ -42,7 +42,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
   return (
     <>
     {/* phone: Figma Split Rules 6334:11769 */}
-    <div className="-mx-4 min-h-dvh bg-[#f7f7f7] pb-32 md:hidden">
+    <div className="-mx-4 min-h-dvh bg-[#F6F7F9] pb-32 md:hidden">
       <header className="bg-white pb-[17px] pt-[11px] text-center"><h1 className="text-[16px] font-medium text-[#171918]">Split Rules</h1></header>
       <section aria-label="Allocation summary" className="mx-4 mt-[10px] flex flex-col gap-[10px] overflow-hidden rounded-[20px] border border-[#d6edfd80] px-[10px] py-4" style={{ backgroundImage: "linear-gradient(180deg, #eaf6ff 0%, rgba(234,246,255,0) 100%), linear-gradient(#fff, #fff)" }}>
         <div className="flex flex-col gap-5">
@@ -100,7 +100,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
     </div>
     <div className="pt-6 max-md:hidden">
       <PageHeader title="Split Rules" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Split Rules" }]} action={<div className="flex flex-wrap gap-3"><PreviewSplitButton currency={ccy} baseline={base} rules={rules.map((r) => ({ id: r.id, name: r.name, dest: destName(r), priority: r.priority, method: r.method, value: Number(r.value), active: r.active, draft: r.draft }))} /><AddRuleButton key={sp.newRule ?? "add"} wallets={wOpts} beneficiaries={bOpts} nextPriority={nextPriority} currency={ccy} preset={preset} kycApproved={kycOk} /></div>} />
-      <div className="rounded-3xl border border-ink-100 bg-white p-3">
+      <div className="rounded-[20px] bg-white elev-1 p-3">
         <section className="card-glow rounded-2xl p-5" aria-label="Allocation summary">
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div><p className="text-sm text-ink-800">Monthly Salary Baseline</p><p className="mt-1 text-3xl font-medium">{base ? formatMoney(base, ccy) : <Link href="/settings" className="text-lg text-brand-500 underline">Set your salary</Link>}</p></div>
@@ -120,7 +120,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
           {total > base && base > 0 && <div className="mt-4"><Alert tone="warning">Your rules allocate more than your salary baseline. Lower-priority rules will be reduced when income is short.</Alert></div>}
         </section>
 
-        <section className="mt-4 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
+        <section className="mt-4 rounded-2xl bg-[#F6F7F9] p-2">
           <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
             <h2 className="text-lg">All Salary Rules</h2>
             <div className="flex min-w-0 max-w-full flex-wrap gap-2">
@@ -150,7 +150,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
           <p className="px-3 pb-1 pt-3 text-sm text-ink-700">Showing {shown.length} of {rules.length} rules · Rules run in priority order; percentages are of each pay-in, rounded down, remainder stays in your salary account.</p>
         </section>
 
-        <section className="mt-4 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-5" aria-label="Next expected split date">
+        <section className="mt-4 flex flex-wrap items-end justify-between gap-4 rounded-2xl bg-[#F6F7F9] p-5" aria-label="Next expected split date">
           <div>
             <h2 className="text-lg text-ink-850">Next expected split date</h2>
             <p className="mt-3 font-[family-name:var(--font-display)] text-3xl font-semibold">{nextDate}</p>

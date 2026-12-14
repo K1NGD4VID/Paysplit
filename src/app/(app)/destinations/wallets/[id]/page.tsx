@@ -24,7 +24,7 @@ export default async function WalletPage({ params, searchParams }: { params: Pro
   return (
     <>
     {/* phone: Figma Wallet - Details 6453:8588 */}
-    <div className="-mx-4 min-h-dvh bg-[#f7f7f7] pb-32 md:hidden">
+    <div className="-mx-4 min-h-dvh bg-[#F6F7F9] pb-32 md:hidden">
       <div className="px-4">
         <MHeader title={w.name} back="/destinations" className="pb-[42px] pt-[31px]" action={<WalletMenu wallet={w} currency={me.currency} />} />
       </div>

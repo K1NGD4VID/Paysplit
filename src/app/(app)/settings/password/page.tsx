@@ -8,7 +8,7 @@ export const metadata = { title: "Change Password" };
 export default async function PasswordSettings() {
   await requireUser();
   return (
-    <div className="mx-auto max-w-xl max-md:-mx-4 max-md:min-h-dvh max-md:bg-[#f7f7f7] max-md:px-4 max-md:pb-32 md:pt-6">
+    <div className="mx-auto max-w-xl max-md:-mx-4 max-md:min-h-dvh max-md:bg-[#F6F7F9] max-md:px-4 max-md:pb-32 md:pt-6">
       <MHeader title="Password" back="/settings" className="pb-[39px] pt-[17px]" />
       <ChangePasswordForm />
     </div>

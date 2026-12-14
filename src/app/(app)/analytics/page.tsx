@@ -31,9 +31,9 @@ export default async function Analytics() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {cards.map(([t, v, s]) => <div key={t} className="card-glow rounded-2xl p-5"><p className="flex justify-between">{t}<ChevronRight size={18} /></p><p className="mt-6 text-3xl font-medium">{v}</p><p className="mt-2 text-sm text-ink-700">{s}</p></div>)}
       </div>
-      <section className="mt-4 grid gap-4 rounded-3xl border border-ink-100 bg-white p-4 lg:grid-cols-[1fr_420px]">
+      <section className="mt-4 grid gap-4 rounded-[20px] bg-white elev-1 p-4 lg:grid-cols-[1fr_420px]">
         <div><h2>Salary Allocation & Split Cash Flow</h2><div className="mt-4"><CashFlowChart data={d.flow} currency={me.currency} /></div></div>
-        <div className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
+        <div className="rounded-2xl bg-[#F6F7F9] p-2">
           <div className="flex justify-between px-3 py-2"><h2 className="text-lg">Salary Partition</h2><Link href="/split-rules" className="text-brand-500">Edit rules</Link></div>
           <div className="rounded-xl border border-ink-100 bg-white p-4">
             {d.base ? <PartitionRing remaining={d.remaining} base={d.base} currency={me.currency} label="Spend Account Remainder" /> : <p className="py-16 text-center text-sm text-ink-600">Set your salary to see your partition.</p>}

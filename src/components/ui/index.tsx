@@ -44,7 +44,7 @@ export function Card({ className, ...p }: ComponentProps<"div">) {
 }
 export function Panel({ title, action, children, className }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx("rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2", className)}>
+    <section className={cx("rounded-2xl bg-[#F6F7F9] p-2", className)}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2"><h2 className="text-lg text-ink-850">{title}</h2>{action}</div>
       <div className="rounded-xl border border-ink-100 bg-white">{children}</div>
     </section>

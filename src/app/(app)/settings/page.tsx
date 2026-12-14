@@ -33,7 +33,7 @@ export default async function Settings() {
   return (
     <>
     {/* phone: Figma Profile/settings 6385:15867 */}
-    <div className="-mx-4 min-h-dvh bg-[#f7f7f7] px-4 pb-32 md:hidden">
+    <div className="-mx-4 min-h-dvh bg-[#F6F7F9] px-4 pb-32 md:hidden">
       <div className="relative h-[65px]">
         <Link href="/dashboard" aria-label="Back" className="absolute left-0 top-[-9px] flex items-center rounded-[32px] border border-[#d6edfd] p-[10px]"><BackArrow /></Link>
         <h1 className="absolute left-1/2 top-2 -translate-x-1/2 text-[16px] font-medium text-[#171918]">Profile</h1>
@@ -68,7 +68,7 @@ export default async function Settings() {
     </div>
     <div className="pt-6 max-md:hidden">
       <PageHeader title="Profile & Setting" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Profile & Setting" }]} />
-      <div className="grid gap-4 rounded-3xl border border-ink-100 bg-white p-3 lg:grid-cols-[420px_1fr]">
+      <div className="grid gap-4 rounded-[20px] bg-white elev-1 p-3 lg:grid-cols-[420px_1fr]">
         <div className="flex flex-col gap-3">
           <section className="card-glow rounded-2xl p-5">
             <div className="flex items-center gap-4 border-b border-ink-100 pb-4">
@@ -81,7 +81,7 @@ export default async function Settings() {
             </dl>
             {me.kyc_status !== "approved" && <ButtonLink href="/kyc" variant="outline" className="mt-5 w-full">Complete verification</ButtonLink>}
           </section>
-          <section id="account" className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
+          <section id="account" className="rounded-2xl bg-[#F6F7F9] p-2">
             <h2 className="px-3 py-2">Account Details</h2>
             <div className="rounded-xl border border-ink-100 bg-white p-4">
               {main.account?.bank_name === "PayPal" ? (
@@ -111,7 +111,7 @@ export default async function Settings() {
             <div className="rounded-xl border border-ink-100 bg-white p-4 text-sm text-ink-700">Questions about your account? Our support team is available around the clock.<a href="mailto:support@paysplit.app" className="mt-3 block text-brand-500">Contact support →</a></div>
           </section>
         </div>
-        <div className="flex flex-col gap-5 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-3">
+        <div className="flex flex-col gap-5 rounded-2xl bg-[#F6F7F9] p-3">
           <ProfileForm p={me} />
           <NotificationPrefs prefs={me.notif_prefs} />
           <section className="flex flex-col gap-2">

@@ -51,8 +51,8 @@ export function AppHeader({ name, fullName, email, kyc, account, notifications, 
   const go = (href: string) => { setOpen(null); setQ(""); router.push(href); };
   return (
     <>
-    <header className={cx("sticky top-0 z-30 border-b border-ink-100 bg-white/95 backdrop-blur no-print", !admin && "max-md:hidden")}>
-      <div ref={ref} className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-9">
+    <header className={cx("sticky top-0 z-30 elev-header bg-white/90 backdrop-blur-md no-print", !admin && "max-md:hidden")}>
+      <div ref={ref} className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 md:px-6 lg:px-9">
         <Link href={admin ? "/admin" : "/dashboard"} aria-label="PaySplit home"><Logo /></Link>
         <nav aria-label="Primary" className="hidden h-full md:block">
           <ul className="flex h-full">
@@ -61,16 +61,16 @@ export function AppHeader({ name, fullName, email, kyc, account, notifications, 
               return (
                 <li key={n.href} className="h-full">
                   <Link href={n.href} aria-current={active ? "page" : undefined}
-                    className={cx("flex h-full items-center border-b-[3px] px-3 text-sm", active ? "border-brand-500 font-semibold text-ink-850" : "border-transparent text-ink-800 hover:text-brand-600")}>{n.label}</Link>
+                    className={cx("flex h-full items-center whitespace-nowrap border-b-[3px] px-2 text-sm lg:px-3", active ? "border-brand-500 font-semibold text-ink-850" : "border-transparent text-ink-800 hover:text-brand-600")}>{n.label}</Link>
                 </li>
               );
             })}
           </ul>
         </nav>
         <div className="relative flex items-center gap-3">
-          <button aria-label="Search" aria-expanded={open === "s"} onClick={() => setOpen(open === "s" ? null : "s")} className="grid h-10 w-10 place-items-center rounded-xl border border-ink-100 hover:bg-ink-50"><Search size={18} /></button>
+          <button aria-label="Search" aria-expanded={open === "s"} onClick={() => setOpen(open === "s" ? null : "s")} className="grid h-10 w-10 place-items-center rounded-xl bg-[#F6F7F9] hover:bg-ink-100"><Search size={18} /></button>
           <button aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={open === "n"} onClick={() => { setOpen(open === "n" ? null : "n"); if (unread) start(() => markNotificationsRead()); }}
-            className="relative grid h-10 w-10 place-items-center rounded-xl border border-ink-100 hover:bg-ink-50">
+            className="relative grid h-10 w-10 place-items-center rounded-xl bg-[#F6F7F9] hover:bg-ink-100">
             <Bell size={18} />{unread > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-danger" />}
           </button>
           <button aria-expanded={open === "p"} onClick={() => setOpen(open === "p" ? null : "p")} className="flex h-10 items-center gap-2 rounded-xl border border-ink-100 px-3 text-sm hover:bg-ink-50">
@@ -143,12 +143,12 @@ export function AppHeader({ name, fullName, email, kyc, account, notifications, 
       </nav>
     ) : (
       <nav aria-label="Primary mobile" className="no-print fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(18px,env(safe-area-inset-bottom))] md:hidden">
-        <ul className="flex w-full max-w-[358px] items-center justify-between rounded-[40px] bg-[#f3f3f3]/95 p-2 drop-shadow-[0_0_0.5px_#00000040] backdrop-blur-xl">
+        <ul className="flex w-full max-w-[358px] items-center justify-between rounded-[40px] bg-white/85 p-2 elev-2 ring-1 ring-[#0f324a]/[.04] backdrop-blur-xl backdrop-saturate-150">
           {tabs.map(({ href, label, I }) => {
             const active = href === "/dashboard" ? path === href : path.startsWith(href);
             return (
               <li key={href}><Link href={href} aria-current={active ? "page" : undefined}
-                className={cx("flex w-[84px] flex-col items-center gap-2 rounded-[40px] py-2 font-[family-name:var(--font-display)] text-[12px]", active ? "bg-[#ffffffe0] text-[#33a7f5] shadow-[0_0_1px_0_#00000040]" : "text-[#6b6b6b]")}>
+                className={cx("flex w-[84px] flex-col items-center gap-2 rounded-[40px] py-2 font-[family-name:var(--font-display)] text-[12px]", active ? "bg-[#EBF6FE] text-[#33a7f5]" : "text-[#6b6b6b] transition-colors active:scale-[0.97]")}>
                 <I size={24} variant="Bold" color={active ? "#33a7f5" : "#6b6b6b"} />{label}</Link></li>
             );
           })}

@@ -20,7 +20,7 @@ export function KycWizard({ initialStep, country, phone, status, sandbox = false
   const router = useRouter();
   const done = (s: Step) => { setStep(s); router.refresh(); };
   return (
-    <div className="grid gap-4 rounded-3xl border border-ink-100 bg-white p-3 lg:grid-cols-[1fr_1.7fr]">
+    <div className="grid gap-4 rounded-[20px] bg-white elev-1 p-3 lg:grid-cols-[1fr_1.7fr]">
       <aside className="flex flex-col items-center rounded-2xl bg-gradient-to-b from-brand-50 to-white px-6 py-10 text-center">
         <KycArt />
         <ol className="mt-10 flex flex-col gap-6">
@@ -36,7 +36,7 @@ export function KycWizard({ initialStep, country, phone, status, sandbox = false
         </ol>
         <p className="mt-10 max-w-xs text-sm text-ink-850">{help[Math.min(step, steps.length) - 1]}</p>
       </aside>
-      <section className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
+      <section className="rounded-2xl bg-[#F6F7F9] p-2">
         <div className="flex items-center justify-between px-3 py-2 text-sm">
           <button type="button" disabled={step <= 1 || step >= 4} onClick={() => setStep((s) => (s - 1) as Step)} className="flex items-center gap-1 text-ink-700 disabled:opacity-40"><ChevronLeft size={16} />Previous</button>
           <Link href="/dashboard" className="flex items-center gap-1 text-brand-500">Skip step<ChevronRight size={16} /></Link>

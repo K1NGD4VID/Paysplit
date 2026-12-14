@@ -30,7 +30,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
   return (
     <>
       {/* phone: Figma Notifications 6579:13919 */}
-      <div className="-mx-4 min-h-dvh bg-[#f7f7f7] md:hidden">
+      <div className="-mx-4 min-h-dvh bg-[#F6F7F9] md:hidden">
         <div className="bg-white px-[18px] pb-[21px] pt-6">
           <MHeader title="Notifications" back="/dashboard" className="pb-[10px]" />
           <MTabs active={tab} items={[{ key: "all", label: "All", href: "/notifications" }, { key: "unread", label: "Unread", href: "/notifications?f=unread" }, { key: "read", label: "Read", href: "/notifications?f=read" }]} />
@@ -58,7 +58,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
       </div>
       <div className="pt-6 max-md:hidden">
         <PageHeader title="Notifications" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Notifications" }]} />
-        <ul className="divide-y divide-ink-100 rounded-3xl border border-ink-100 bg-white">
+        <ul className="divide-y divide-ink-100 rounded-[20px] bg-white elev-1">
           {all.length === 0 && <li><Empty title="No notifications yet" body="Split results, failed transfers and security alerts show up here." /></li>}
           {all.map((n) => (
             <li key={n.id} className="flex gap-4 px-6 py-4">

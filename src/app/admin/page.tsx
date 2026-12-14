@@ -34,7 +34,7 @@ export default async function AdminOverview() {
         {stats.map(([t, v, s, h]) => <Link key={t} href={h} className="card-glow rounded-2xl p-5"><span className="flex justify-between">{t}<ChevronRight size={18} /></span><span className="mt-6 block text-3xl font-medium">{v}</span><span className="mt-2 block text-sm text-ink-700">{s}</span></Link>)}
       </div>
       {!!held?.length && (
-        <div className="mt-6 rounded-3xl border border-ink-100 bg-white p-3">
+        <div className="mt-6 rounded-[20px] bg-white elev-1 p-3">
           <Panel title={`Transfers awaiting Monnify OTP (${held.length})`}>
             <p className="px-1 pb-3 text-sm text-ink-700">Monnify emails a one-time code for each transfer to the merchant account email. Enter it here to release the payout. ({AWAITING_OTP} until then.)</p>
             <table className="w-full"><thead className="border-b border-ink-100"><tr><Th>User</Th><Th>To</Th><Th>Reference</Th><Th>Amount</Th><Th>Authorize</Th></tr></thead>
@@ -44,7 +44,7 @@ export default async function AdminOverview() {
           </Panel>
         </div>
       )}
-      <div className="mt-6 grid gap-4 rounded-3xl border border-ink-100 bg-white p-3 lg:grid-cols-2">
+      <div className="mt-6 grid gap-4 rounded-[20px] bg-white elev-1 p-3 lg:grid-cols-2">
         <Panel title="Recent Users" action={<Link href="/admin/users" className="text-sm text-brand-500">View Full List</Link>}>
           <table className="w-full"><thead className="border-b border-ink-100"><tr><Th>User</Th><Th>Joined</Th><Th>Verification</Th><Th><span className="sr-only">View</span></Th></tr></thead>
             <tbody>{(users ?? []).map((u) => (

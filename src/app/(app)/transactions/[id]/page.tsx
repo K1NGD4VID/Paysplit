@@ -63,7 +63,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
     </div>
     <div className="md:pt-6 max-md:hidden">
             <div className="no-print"><PageHeader title="Transaction Receipt" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Transactions", href: "/transactions" }, { label: "Receipt" }]} action={<PrintButton />} /></div>
-      <article className="mx-auto max-w-xl rounded-3xl border border-ink-100 bg-white p-8 " aria-label="Receipt">
+      <article className="mx-auto max-w-xl rounded-[20px] bg-white elev-1 p-8 " aria-label="Receipt">
         <div className="flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><LogoMark />PaySplit</span><Badge tone={statusTone(status)}>{statusLabel(status)}</Badge></div>
         <p className="mt-8 text-sm text-ink-700">{title}</p>
         <p className={`mt-1 text-4xl font-medium ${amount > 0 ? "text-[#1F8A3A]" : ""}`}>{formatMoney(amount, me.currency, { sign: amount > 0 })}</p>

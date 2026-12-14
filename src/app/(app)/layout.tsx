@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <>
       <AppHeader name={me.first_name || me.email.split("@")[0]} fullName={[me.first_name, me.last_name].filter(Boolean).join(" ") || me.email} email={me.email}
         kyc={me.kyc_status} account={va.data ?? null} notifications={notifications} isAdmin={me.role === "admin"} />
-      <main id="main" className="mx-auto max-w-[1440px] px-4 pb-32 sm:px-9 md:pb-16">{children}</main>
+      <main id="main" className="mx-auto max-w-[1440px] px-4 pb-32 md:px-9 md:pb-16">{children}</main>
     </>
   );
 }

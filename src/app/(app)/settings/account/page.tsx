@@ -15,7 +15,7 @@ export default async function AccountDetails() {
   const a = main.account;
   const payLink = `${env.appUrl}/pay/${me.id}`;
   return (
-    <div className="mx-auto max-w-xl max-md:-mx-4 max-md:min-h-dvh max-md:bg-[#f7f7f7] max-md:px-4 max-md:pb-32 md:pt-6">
+    <div className="mx-auto max-w-xl max-md:-mx-4 max-md:min-h-dvh max-md:bg-[#F6F7F9] max-md:px-4 max-md:pb-32 md:pt-6">
       <MHeader title="Account Details" back="/settings" className="pb-[32px] pt-[17px]" />
       {/* Figma Account Details 6389:17534 */}
       {a ? (

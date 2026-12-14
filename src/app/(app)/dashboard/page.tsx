@@ -105,9 +105,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div aria-hidden className="flex gap-[1.5px]"><i className="h-1 w-[30px] rounded-full bg-black" /><i className="h-1 w-3 rounded-full bg-[#0000001a]" /><i className="h-1 w-3 rounded-full bg-[#0000001a]" /><i className="h-1 w-3 rounded-full bg-[#0000001a]" /></div>
         </div>
         {doneCount < steps.length && <AccountSetupCard kycDone={kycOk} setupDone={steps.slice(1).every((x) => x.done)} />}
-        <section className="flex w-full flex-col gap-3 overflow-hidden rounded-[16px] border border-[#e4e4e480] bg-white px-3 py-4" aria-label="Salary Partition">
+        <section className="flex w-full flex-col gap-3 overflow-hidden rounded-[16px] bg-white elev-1 px-3 py-4" aria-label="Salary Partition">
           <div className="flex items-center justify-between"><h2 className="text-[16px] text-[#171918]">Salary Partition</h2><Link href="/split-rules" className="flex items-center gap-[6px] text-[14px] font-medium text-[#33a7f5] underline">See Rules<ArrowRight2 size={18} color="#33a7f5" /></Link></div>
-          <div className="flex flex-col gap-3 rounded-[20px] border border-[#e4e4e4] bg-white p-5">
+          <div className="flex flex-col gap-3 rounded-[16px] bg-[#F6F7F9] p-5">
             <MGauge wallets={d.toWallets} beneficiaries={d.toBens} remaining={d.base ? d.remaining : 0} base={d.base} currency={ccy} />
             <div className="flex justify-center gap-7">
               {[{ v: d.toWallets, l: "Wallets", c: "bg-[#33a7f5]", href: "/destinations" }, { v: d.toBens, l: "Beneficiaries", c: "bg-[#171918]", href: "/destinations?tab=beneficiaries" }].map((x) => (
@@ -120,7 +120,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
           </div>
         </section>
-        <section className="w-full overflow-hidden rounded-[16px] border border-[#e4e4e480] bg-white px-3 py-6" aria-label="Salary Allocation and Split Cash Flow">
+        <section className="w-full overflow-hidden rounded-[16px] bg-white elev-1 px-3 py-6" aria-label="Salary Allocation and Split Cash Flow">
           {hasIncome ? (
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-4">
@@ -150,7 +150,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       </div>
     </div>
-    <div className="-mx-4 max-md:hidden sm:-mx-9">
+    <div className="-mx-4 max-md:hidden md:-mx-9">
       {/* hero */}
       <section className="relative overflow-hidden bg-[linear-gradient(115deg,#0b0b0b_0%,#111_45%,#0F324A_100%)] px-4 pb-6 pt-10 text-white sm:px-9 sm:pt-24">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-end justify-between gap-6">
@@ -218,7 +218,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
 
         {/* chart + partition */}
-        <section className="mt-4 grid gap-4 rounded-3xl border border-ink-100 bg-white p-4 lg:grid-cols-[1fr_420px] lg:p-5">
+        <section className="mt-4 grid gap-4 rounded-[20px] bg-white elev-1 p-4 lg:grid-cols-[1fr_420px] lg:p-5">
           <div className="p-2">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -229,7 +229,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
             <div className="mt-4"><CashFlowChart data={d.flow} currency={ccy} /></div>
           </div>
-          <div className="flex flex-col rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
+          <div className="flex flex-col rounded-2xl bg-[#F6F7F9] p-2">
             <div className="flex items-center justify-between px-3 py-2"><h2 className="text-lg">Salary Partition</h2><Link href="/split-rules" className="flex items-center text-brand-500">See rules <ChevronRight size={16} /></Link></div>
             <div className="flex flex-1 flex-col justify-between rounded-xl border border-ink-100 bg-white p-4">
               {d.base ? <PartitionRing remaining={d.remaining} base={d.base} currency={ccy} /> : <p className="py-16 text-center text-sm text-ink-600">Add your monthly salary in <Link href="/settings" className="text-brand-500 underline">settings</Link> to see your partition.</p>}
@@ -246,7 +246,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <ActivityTable title="Recent Activity & Splits" rows={activity.rows} total={activity.total} page={1} pageSize={5} basePath="/dashboard" params={{ filter: sp.filter, q: sp.q }} showRef={false} currency={ccy}
             tabs={[{ key: "all", label: "All Transactions" }, { key: "wallets", label: "Wallets" }, { key: "beneficiaries", label: "Beneficiaries" }]}
             footer={<Link href="/transactions" className="flex items-center text-brand-500">View Full Ledger <ChevronRight size={16} /></Link>} />
-          <section className="rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
+          <section className="rounded-2xl bg-[#F6F7F9] p-2">
             <div className="flex items-center justify-between px-3 py-2"><h2 className="text-lg">Wallets</h2><Link href="/destinations" aria-label="All wallets"><ChevronRight size={18} /></Link></div>
             <ul className="flex flex-col gap-2">
               {d.wallets.length === 0 && <li className="rounded-xl bg-white p-6 text-center text-sm text-ink-600">No wallets yet. Create one to start saving automatically.</li>}

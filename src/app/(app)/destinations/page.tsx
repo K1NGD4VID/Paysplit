@@ -30,7 +30,7 @@ export default async function Destinations({ searchParams }: { searchParams: Pro
   return (
     <>
     {/* phone: Figma Destination 6330:11219 + Beneficiaries 6479:14000 */}
-    <div className="-mx-4 min-h-dvh bg-[#f7f7f7] pb-32 md:hidden">
+    <div className="-mx-4 min-h-dvh bg-[#F6F7F9] pb-32 md:hidden">
       <div className="bg-white pb-[17px] pt-[11px] text-center"><h1 className="text-[16px] font-medium text-[#171918]">Destination</h1></div>
       <div className="mt-[19px] flex flex-col items-center gap-5">
         <MSegment active={tab} items={[{ key: "wallets", label: "Wallet", href: "/destinations" }, { key: "beneficiaries", label: "Beneficiary", href: "/destinations?tab=beneficiaries" }]} />
@@ -62,7 +62,7 @@ export default async function Destinations({ searchParams }: { searchParams: Pro
     </div>
     <div className="pt-6 max-md:hidden">
       <PageHeader title="Destinations" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Destinations" }]} />
-      <div className="rounded-3xl border border-ink-100 bg-white p-3">
+      <div className="rounded-[20px] bg-white elev-1 p-3">
         <div className="flex flex-wrap items-center justify-between gap-3 p-2">
           <nav aria-label="Destination type" className="flex rounded-xl bg-ink-50 p-1">{t("wallets", "Wallets")}{t("beneficiaries", "Beneficiary")}</nav>
           {tab === "wallets" ? <CreateWalletButton /> : <AddBeneficiaryButton banks={banks} />}

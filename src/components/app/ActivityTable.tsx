@@ -19,7 +19,7 @@ export function ActivityTable({ title, rows, total, page, pageSize, basePath, pa
   const current = params.filter ?? "all";
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
-    <section className="min-w-0 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-2">
+    <section className="min-w-0 rounded-2xl bg-[#F6F7F9] p-2">
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
         <h2 className="text-lg text-ink-850">{title}</h2>
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">

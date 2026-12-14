@@ -41,8 +41,8 @@ export default async function Transactions({ searchParams }: { searchParams: Pro
     <div className="pt-6 max-md:hidden">
       <PageHeader title="Transactions" crumbs={[{ label: "Dashboard", href: "/dashboard" }, { label: "Transactions" }]}
         action={<ButtonLink href="/api/export/statement" prefetch={false} size="lg"><CloudUpload size={18} />Export Statement CSV</ButtonLink>} />
-      <div className="rounded-3xl border border-ink-100 bg-white p-3">
-        <form action="/transactions" className="mb-3 flex flex-wrap items-end gap-3 rounded-2xl border border-ink-100 bg-[#F7F7F7] p-3" aria-label="Filter transactions">
+      <div className="rounded-[20px] bg-white elev-1 p-3">
+        <form action="/transactions" className="mb-3 flex flex-wrap items-end gap-3 rounded-2xl bg-[#F6F7F9] p-3" aria-label="Filter transactions">
           {sp.filter && <input type="hidden" name="filter" value={sp.filter} />}
           {sp.q && <input type="hidden" name="q" value={sp.q} />}
           <label className="flex flex-col gap-1 text-xs text-ink-700">Status

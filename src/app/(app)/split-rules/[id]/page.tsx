@@ -53,7 +53,7 @@ export default async function RuleDetails({ params }: { params: Promise<{ id: st
   );
   return (
     <>
-      <div className="-mx-4 min-h-dvh bg-[#f7f7f7] px-4 pb-32 md:hidden">
+      <div className="-mx-4 min-h-dvh bg-[#F6F7F9] px-4 pb-32 md:hidden">
         <MHeader title="Details" back="/split-rules" className="pb-[17px] pt-[31px]" action={<RuleActions {...ruleProps} kebab />} />
         {card}
       </div>

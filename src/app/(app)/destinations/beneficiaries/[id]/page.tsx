@@ -41,7 +41,7 @@ export default async function BeneficiaryPage({ params, searchParams }: { params
   return (
     <>
       {/* phone: Figma Beneficiary - Details 6490:15005 */}
-      <div className="-mx-4 min-h-dvh bg-[#f7f7f7] px-4 pb-32 md:hidden">
+      <div className="-mx-4 min-h-dvh bg-[#F6F7F9] px-4 pb-32 md:hidden">
         <MHeader title={b.name} back="/destinations?tab=beneficiaries" className="pb-[31px] pt-[31px]" action={<BeneficiaryMenu id={b.id} name={b.name} />} />
         <div className="flex flex-col gap-5">
           <div className="flex flex-col">

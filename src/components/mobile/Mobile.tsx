@@ -42,7 +42,7 @@ export function MHeader({ title, back, action, center = false, className }: { ti
 
 /** White card with the soft 1px border used across the mobile screens. */
 export function MCard({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cx("rounded-[16px] border border-[#e4e4e480] bg-white", className)}>{children}</div>;
+  return <div className={cx("rounded-[16px] bg-white elev-1", className)}>{children}</div>;
 }
 
 /** Figma "Filter" segmented tabs (All · Wallets · Transfer / All · Unread · Read). Links so they work without JS. */
