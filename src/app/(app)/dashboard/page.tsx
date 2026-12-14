@@ -56,7 +56,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const hasIncome = d.flow.some((m) => m.inflow > 0) || d.main.main > 0;
 
   const unread = notes.filter((n) => !n.read_at).length;
-  const dateLine = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: me.timezone }).format(new Date());
   const flow6 = d.flow.slice(-6);
   const thisIn = flow6.at(-1)?.inflow ?? 0, lastIn = flow6.at(-2)?.inflow ?? 0;
   return (
@@ -76,8 +75,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
         </div>
         <div className="mx-auto mt-10 w-[358px] max-w-[calc(100%-32px)]">
-          <h1 className="font-[family-name:var(--font-greet)] text-[28px] font-bold leading-tight">{greeting(me.timezone)}, {me.first_name || "there"}!</h1>
-          <p className="mt-1 text-[14px] text-[#ffffffa3]"><span className="font-medium text-white">{weekday},</span> {dateLine}</p>
+          {/* same type as the web hero greeting */}
+          <h1 className="font-[family-name:var(--font-greet)] text-3xl sm:text-[40px]">{greeting(me.timezone)}, {me.first_name || "there"}!</h1>
+          <p className="mt-2 text-white/80"><b className="font-semibold text-white">{weekday},</b> {today.filter((p) => p.type !== "weekday").map((p) => p.value).join("").replace(/^,\s*/, "")}</p>
         </div>
       </section>
       <div className="relative z-10 -mt-[69px] flex flex-col items-center gap-5 px-[14px]">
