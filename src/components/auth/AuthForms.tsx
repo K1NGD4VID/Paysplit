@@ -134,14 +134,16 @@ export function SignupForm() {
   const [seen, setSeen] = useState(state);
   if (state !== seen) { setSeen(state); if (state?.error && !/password/i.test(state.error)) setStep(1); }
   const showStep = step;
+  // The server error belongs to what was sent; once a field changes it is stale and should not come back on the next step.
+  const [staleState, setStaleState] = useState<typeof state>();
   return (
     <Modal>
-      <form ref={form} action={action} noValidate onSubmit={(e) => { if (showStep === 1) { e.preventDefault(); toPassword(); } else if (!allOk || pw !== pw2) e.preventDefault(); }}>
+      <form ref={form} action={action} noValidate onInput={() => { if (state?.error) setStaleState(state); if (stepErr) setStepErr(undefined); }} onSubmit={(e) => { if (showStep === 1) { e.preventDefault(); toPassword(); } else if (!allOk || pw !== pw2) e.preventDefault(); }}>
         {showStep === 1
           ? <Head title="Create an account" sub="Enter your email to create account" />
           : <Head title="Create a password" sub="Use at least 8 characters with a letter and a number" />}
         <div className="flex flex-col gap-4 px-6">
-          <FormMessage state={stepErr ? { error: stepErr } : state} />
+          <FormMessage state={stepErr ? { error: stepErr } : state === staleState ? undefined : state} />
           <div className={cx("flex flex-col gap-4", showStep !== 1 && "hidden")}>
             <div className="grid gap-4 sm:grid-cols-2">
               <F label="First Name" id="firstName" required autoComplete="given-name" placeholder="Enter first name" defaultValue={f?.firstName} />
