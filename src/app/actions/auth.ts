@@ -3,7 +3,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { audit } from "@/lib/server/audit";
+import { sendEmail } from "@/lib/providers/email";
 import { issueEmailCode, verifyEmailCode } from "@/lib/server/email-otp";
+import { emailVerifiedEmail } from "@/lib/server/email-templates";
 import { env } from "@/lib/server/env";
 import { notify } from "@/lib/server/notify";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
@@ -55,12 +57,12 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   if (data.user && !data.user.identities?.length) return { error: "An account with this email already exists. Sign in instead.", fields };
   if (data.user) await audit(data.user.id, "auth.signup", "user", data.user.id);
   if (!data.session || !data.user) return { ok: "Check your email to confirm your account, then sign in." };
-  await sendCode(data.user.id, parsed.data.email, parsed.data.firstName);
+  await sendCode(data.user.id, parsed.data.email);
   redirect("/verify-email");
 }
 
-async function sendCode(userId: string, to: string, firstName: string) {
-  const r = await issueEmailCode(userId, to, firstName);
+async function sendCode(userId: string, to: string) {
+  const r = await issueEmailCode(userId, to);
   const jar = await cookies();
   if (r.sandboxCode) jar.set("ps_sandbox_code", r.sandboxCode, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 600, path: "/verify-email" });
   else jar.delete("ps_sandbox_code");
@@ -77,6 +79,7 @@ export async function confirmEmailCode(_: FormState, fd: FormData): Promise<Form
   const r = await verifyEmailCode(data.user.id, code);
   if ("error" in r) return { error: r.error };
   await audit(data.user.id, "auth.email_verified", "user", data.user.id);
+  if (data.user.email) await sendEmail({ to: data.user.email, ...emailVerifiedEmail(env.appUrl) }).catch(() => false);
   (await cookies()).delete("ps_sandbox_code");
   redirect("/welcome");
 }
@@ -86,8 +89,7 @@ export async function resendEmailCode(): Promise<FormState> {
   const { data } = await sb.auth.getUser();
   if (!data.user?.email) redirect("/login");
   if (!(await rateLimit(`otp-resend:id:${data.user.id}`, 3, 600))) return { error: "You've asked for a few codes already. Wait a few minutes and try again." };
-  const first = String(data.user.user_metadata?.first_name ?? "");
-  const r = await sendCode(data.user.id, data.user.email, first);
+  const r = await sendCode(data.user.id, data.user.email);
   return { ok: r.sent ? `We sent a new code to ${data.user.email}.` : "A new code is ready." };
 }
 

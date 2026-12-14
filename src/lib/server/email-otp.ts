@@ -1,8 +1,8 @@
 import "server-only";
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import { emailTemplate, sendEmail } from "@/lib/providers/email";
+import { sendEmail } from "@/lib/providers/email";
+import { verificationCodeEmail } from "./email-templates";
 import { env } from "./env";
-import { escapeHtml } from "./notify";
 import { db } from "./supabase";
 
 /**
@@ -27,12 +27,10 @@ async function setMeta(userId: string, patch: Record<string, unknown>) {
 }
 
 /** Creates a fresh code and emails it. Returns the code only when it could not be emailed and sandbox tools are on. */
-export async function issueEmailCode(userId: string, email: string, firstName: string): Promise<{ sent: boolean; sandboxCode?: string }> {
+export async function issueEmailCode(userId: string, email: string): Promise<{ sent: boolean; sandboxCode?: string }> {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   await setMeta(userId, { email_otp: { hash: hashOf(userId, code), exp: Date.now() + TTL_MS, tries: 0 } satisfies Pending });
-  const t = emailTemplate("Your PaySplit verification code", `<p>Hi ${escapeHtml(firstName || "there")},</p><p>Your code is</p>
-<p style="font-size:32px;letter-spacing:8px;font-weight:600;color:#0F324A;margin:8px 0">${code}</p><p>It expires in 10 minutes. If you didn't create a PaySplit account, ignore this email.</p>`);
-  const sent = await sendEmail({ to: email, ...t, text: `Your PaySplit verification code is ${code}. It expires in 10 minutes.` });
+  const sent = await sendEmail({ to: email, ...verificationCodeEmail(env.appUrl, code) });
   return { sent, sandboxCode: !sent && env.sandboxTools ? code : undefined };
 }
 

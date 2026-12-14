@@ -6,6 +6,8 @@ import type { TransferResult } from "@/lib/providers/payments/types";
 import { audit } from "./audit";
 import { balance, ensureLedgerAccounts, externalAccount, move } from "./ledger";
 import { errMsg, log } from "./logger";
+import { disbursementReceiptEmail, plainAmount, receiptDate } from "./email-templates";
+import { env } from "./env";
 import { notify } from "./notify";
 import { db, isUniqueViolation, must } from "./supabase";
 import type { Beneficiary, PayIn, Profile, SplitRule, Transfer, Wallet } from "./types";
@@ -84,6 +86,7 @@ export async function runSplit(userId: string, trigger: RunTrigger, runKey: stri
     if (rule.dest_type === "wallet" && w) {
       await move(`xfer:${t.id}:settle`, "wallet_allocation", `${rule.name} → ${w.name}`, collection, w.ledger_account_id, a.amountMinor, { transfer_id: t.id, run_id: runId });
       await db().from("transfers").update({ status: "success", updated_at: new Date().toISOString() }).eq("id", t.id);
+      await sendReceipt(t, profile.currency, profile.timezone);
       results.push({ name: a.name, amount: a.amountMinor, status: "success" });
       continue;
     }
@@ -113,14 +116,15 @@ export async function runSplit(userId: string, trigger: RunTrigger, runKey: stri
   }).eq("id", runId);
   await audit(userId, "split.run", "split_run", runId, { trigger, status, base });
 
-  const lines = results.filter((r) => r.amount > 0).map((r) => `<li>${r.name}: ${formatMoney(r.amount, profile.currency)} (${r.status})</li>`).join("");
+  const rows = results.filter((r) => r.amount > 0).map((r) => [r.name, `${formatMoney(r.amount, profile.currency)} · ${r.status === "success" ? "Sent" : r.status === "failed" ? "Failed" : "Processing"}`] as [string, string]);
   if (plan.insufficient) {
     await notify(userId, "insufficient_funds", "Not enough funds for all rules",
-      `Only ${formatMoney(base, profile.currency)} was available. Lower-priority rules were reduced or skipped.`, { emailHtml: `<ul>${lines}</ul>` });
+      `Only ${formatMoney(base, profile.currency)} was available. Lower-priority rules were reduced or skipped.`, { rows });
   } else if (failed) {
-    await notify(userId, "split_partial", "Split ran with some failures", `${failed} transfer(s) failed and will be retried automatically.`, { emailHtml: `<ul>${lines}</ul>` });
+    await notify(userId, "split_partial", "Split ran with some failures", `${failed} transfer(s) failed and will be retried automatically.`, { rows });
   } else {
-    await notify(userId, "split_completed", "Split completed", `${formatMoney(plan.allocatedMinor, profile.currency)} split across ${results.length} rule(s).`, { emailHtml: `<p>Receipt for your split run:</p><ul>${lines}</ul><p>Remainder kept in your salary account: ${formatMoney(plan.remainderMinor, profile.currency)}</p>` });
+    // each successful transfer gets its own Figma receipt email, so the run summary stays in-app
+    await notify(userId, "split_completed", "Split completed", `${formatMoney(plan.allocatedMinor, profile.currency)} split across ${results.length} rule(s).`, { email: false });
   }
   return { status, runId, message: `Split ${status.replace("_", " ")}.` };
 }
@@ -150,7 +154,7 @@ export async function applyTransferStatus(reference: string, status: "pending" |
   const att = must(await db().from("transfer_attempts").select("transfer_id, attempt").eq("reference", reference).maybeSingle(), "attempt") as { transfer_id: string; attempt: number } | null;
   if (!att) { log.warn("transfer.unknown_reference", { reference }); return "failed"; }
   const t = must(await db().from("transfers").select("*").eq("id", att.transfer_id).single(), "transfer") as Transfer;
-  const { data: prof } = await db().from("profiles").select("currency").eq("id", t.user_id).single();
+  const { data: prof } = await db().from("profiles").select("currency, timezone").eq("id", t.user_id).single();
   const ccy = prof?.currency ?? "NGN";
   const { collection, transit } = await ensureLedgerAccounts(t.user_id, ccy);
   const ext = await externalAccount(ccy);
@@ -170,6 +174,7 @@ export async function applyTransferStatus(reference: string, status: "pending" |
     if (upd.length) {
       await move(`xfer:${t.id}:settle`, "transfer_settled", `Paid ${t.dest_label}`, transit, ext, Number(t.amount_minor), { transfer_id: t.id });
       await audit(t.user_id, "transfer.success", "transfer", t.id, { amount: t.amount_minor });
+      await sendReceipt(t, ccy, prof?.timezone);
     }
     return "success";
   }
@@ -188,6 +193,13 @@ export async function applyTransferStatus(reference: string, status: "pending" |
     await notify(t.user_id, "transfer_failed", "Transfer failed", `${formatMoney(Number(t.amount_minor), ccy as "NGN")} to ${t.dest_label} failed: ${error ?? "unknown error"}. ${t.attempts < MAX_ATTEMPTS ? "We'll retry automatically." : "Retry it from Transactions."}`);
   }
   return "failed";
+}
+
+/** Figma "Disbursement receipt" email for one settled transfer (email only; the in-app feed already shows the run). */
+async function sendReceipt(t: Transfer, currency: string, timeZone?: string | null) {
+  const destName = t.dest_type === "wallet" ? t.dest_label.replace(/ Wallet$/, "") : t.dest_label.replace(/^Transfer to /, "");
+  const r = { destName, destType: t.dest_type, amount: plainAmount(Number(t.amount_minor)), currency, when: receiptDate(new Date(), timeZone || "Africa/Lagos"), reference: t.reference };
+  await notify(t.user_id, "disbursement_receipt", "Disbursement receipt", `${currency} ${r.amount} to ${destName}`, { push: false, mail: disbursementReceiptEmail(env.appUrl, r) });
 }
 
 async function markFailed(t: Transfer, reason: string) {
