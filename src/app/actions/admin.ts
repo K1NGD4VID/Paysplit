@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { audit } from "@/lib/server/audit";
 import { requireAdmin } from "@/lib/server/auth";
+import { kycApprovedEmail, kycFailedEmail } from "@/lib/server/email-templates";
+import { env } from "@/lib/server/env";
 import { notify } from "@/lib/server/notify";
 import { paymentsFor } from "@/lib/providers/payments";
 import { tick } from "@/lib/server/scheduler";
@@ -15,7 +17,8 @@ export async function reviewKyc(userId: string, decision: "approved" | "rejected
   await db().from("profiles").update({ kyc_status: decision, tier: decision === "approved" ? 2 : 0 }).eq("id", userId);
   await audit(admin.id, `admin.kyc_${decision}`, "profile", userId);
   await notify(userId, decision === "approved" ? "kyc_approved" : "kyc_rejected", decision === "approved" ? "You're verified" : "Verification rejected",
-    decision === "approved" ? "A reviewer approved your identity. Splits are now enabled." : "A reviewer could not verify your identity. Please try again with a valid ID.");
+    decision === "approved" ? "A reviewer approved your identity. Splits are now enabled." : "A reviewer could not verify your identity. Please try again with a valid ID.",
+    { mail: decision === "approved" ? kycApprovedEmail(env.appUrl) : kycFailedEmail(env.appUrl) });
   revalidatePath("/admin", "layout");
 }
 

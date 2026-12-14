@@ -1,5 +1,7 @@
 import "server-only";
 import { cycleKey, isCycleDue, nextRunDate, zonedParts } from "@/lib/core/cycle";
+import { dayLabel, splitUpcomingEmail } from "./email-templates";
+import { env } from "./env";
 import { log, errMsg } from "./logger";
 import { notify } from "./notify";
 import { MAX_ATTEMPTS, reconcile, retryTransfer, runSplit } from "./splits";
@@ -24,7 +26,8 @@ export async function tick(now = new Date()) {
         const key = `upcoming:${cycleKey(now, p.timezone)}`;
         const { data: seen } = await db().from("notifications").select("id").eq("user_id", p.id).eq("type", "split_upcoming").gte("created_at", new Date(now.getTime() - 36e5 * 30).toISOString()).limit(1);
         if (!seen?.length) {
-          await notify(p.id, "split_upcoming", "Split scheduled for tomorrow", `Your pay-cycle split runs on ${nextRunDate(now, p.timezone, p.payday_day).toDateString()}.`);
+          const runDate = nextRunDate(now, p.timezone, p.payday_day);
+          await notify(p.id, "split_upcoming", "Split scheduled for tomorrow", `Your pay-cycle split runs on ${runDate.toDateString()}.`, { mail: splitUpcomingEmail(env.appUrl, { date: dayLabel(runDate, p.timezone) }) });
           out.reminders++;
           log.info("scheduler.reminder", { key });
         }

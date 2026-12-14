@@ -7,6 +7,7 @@ import { kycFor, type IdType } from "@/lib/providers/kyc";
 import { paymentsFor } from "@/lib/providers/payments";
 import { audit } from "@/lib/server/audit";
 import { requireUser } from "@/lib/server/auth";
+import { kycApprovedEmail, kycFailedEmail, kycReviewEmail } from "@/lib/server/email-templates";
 import { env } from "@/lib/server/env";
 import { ensureCollectionAccount } from "@/lib/server/collection";
 import { balance, createWalletAccount, ensureLedgerAccounts, move } from "@/lib/server/ledger";
@@ -100,7 +101,7 @@ export async function submitIdentity(_: FormState, fd: FormData): Promise<FormSt
     await audit(me.id, "kyc.identity", "kyc", undefined, { status: r.status, idType, region });
     if (r.status === "rejected") {
       await db().from("profiles").update({ kyc_status: "rejected" }).eq("id", me.id);
-      await notify(me.id, "kyc_rejected", "Identity check failed", r.reason ?? "We couldn't verify that ID.");
+      await notify(me.id, "kyc_rejected", "Identity check failed", r.reason ?? "We couldn't verify that ID.", { mail: kycFailedEmail(env.appUrl) });
       return { error: r.reason ?? "We couldn't verify that ID." };
     }
     // keep the ID only in a short-lived httpOnly cookie for the liveness step (never in the DB)
@@ -131,7 +132,7 @@ export async function submitLiveness(selfieDataUrl: string): Promise<FormState> 
     });
     await audit(me.id, "kyc.liveness", "kyc", undefined, { status: r.status });
     if (r.status !== "approved") {
-      await notify(me.id, "kyc_rejected", "Liveness check failed", r.reason ?? "Please try again in good lighting.");
+      await notify(me.id, "kyc_rejected", "Liveness check failed", r.reason ?? "Please try again in good lighting.", { mail: kycFailedEmail(env.appUrl) });
       return { error: r.reason ?? "Liveness check failed. Try again in good lighting." };
     }
     jar.delete("ps_kyc_id");
@@ -140,12 +141,12 @@ export async function submitLiveness(selfieDataUrl: string): Promise<FormState> 
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (idCheck?.status === "in_review") {
       await db().from("profiles").update({ kyc_status: "in_review", tier: 1 }).eq("id", me.id);
-      await notify(me.id, "kyc_review", "Verification under review", "Your selfie passed. We're reviewing a name mismatch on your ID and will let you know shortly.");
+      await notify(me.id, "kyc_review", "Verification under review", "Your selfie passed. We're reviewing a name mismatch on your ID and will let you know shortly.", { mail: kycReviewEmail(env.appUrl) });
       revalidatePath("/", "layout");
       return { ok: "in_review" };
     }
     await db().from("profiles").update({ kyc_status: "approved", tier: 2 }).eq("id", me.id);
-    await notify(me.id, "kyc_approved", "You're verified", "Your identity is verified. Splits and transfers are now enabled.");
+    await notify(me.id, "kyc_approved", "You're verified", "Your identity is verified. Splits and transfers are now enabled.", { mail: kycApprovedEmail(env.appUrl) });
     // provision the dedicated collection account now that we have a verified identity
     try { await ensureCollectionAccount(me.id, id); } catch (e) { log.warn("kyc.collection_account_failed", { error: errMsg(e) }); }
     revalidatePath("/", "layout");

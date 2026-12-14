@@ -6,7 +6,7 @@ import type { TransferResult } from "@/lib/providers/payments/types";
 import { audit } from "./audit";
 import { balance, ensureLedgerAccounts, externalAccount, move } from "./ledger";
 import { errMsg, log } from "./logger";
-import { disbursementReceiptEmail, plainAmount, receiptDate } from "./email-templates";
+import { disbursementReceiptEmail, insufficientFundsEmail, kycRequiredEmail, moneyLabel, plainAmount, receiptDate, splitPartialEmail, transferFailedEmail, transferNotSentEmail, transferReversedEmail } from "./email-templates";
 import { env } from "./env";
 import { notify } from "./notify";
 import { db, isUniqueViolation, must } from "./supabase";
@@ -29,7 +29,7 @@ export async function runSplit(userId: string, trigger: RunTrigger, runKey: stri
   const profile = must(await db().from("profiles").select("*").eq("id", userId).single(), "profile") as Profile;
   if (profile.kyc_status !== "approved") {
     await notify(userId, "kyc_required", "Verify your identity to release your split",
-      "Income was received, but splits are held until your KYC is approved.", { email: false });
+      "Income was received, but splits are held until your KYC is approved.", { mail: kycRequiredEmail(env.appUrl) });
     return { status: "blocked_kyc", message: "Complete KYC to run splits. Your income is held safely in your salary account." };
   }
 
@@ -116,12 +116,19 @@ export async function runSplit(userId: string, trigger: RunTrigger, runKey: stri
   }).eq("id", runId);
   await audit(userId, "split.run", "split_run", runId, { trigger, status, base });
 
-  const rows = results.filter((r) => r.amount > 0).map((r) => [r.name, `${formatMoney(r.amount, profile.currency)} · ${r.status === "success" ? "Sent" : r.status === "failed" ? "Failed" : "Processing"}`] as [string, string]);
+  const ccy = profile.currency;
   if (plan.insufficient) {
+    const needed = plan.allocations.reduce((n, a) => n + a.requestedMinor, 0);
     await notify(userId, "insufficient_funds", "Not enough funds for all rules",
-      `Only ${formatMoney(base, profile.currency)} was available. Lower-priority rules were reduced or skipped.`, { rows });
+      `Only ${formatMoney(base, ccy)} was available. Lower-priority rules were reduced or skipped.`,
+      { mail: insufficientFundsEmail(env.appUrl, { available: moneyLabel(base, ccy), needed: moneyLabel(needed, ccy), shortfall: moneyLabel(Math.max(0, needed - base), ccy) }) });
   } else if (failed) {
-    await notify(userId, "split_partial", "Split ran with some failures", `${failed} transfer(s) failed and will be retried automatically.`, { rows });
+    // Figma "Split ran with some failures" is for a mixed outcome: at least one Sent and one Failed
+    const settled = results.filter((r) => r.amount > 0 && (r.status === "success" || r.status === "failed"));
+    const mixed = settled.some((r) => r.status === "success") && settled.some((r) => r.status === "failed");
+    const outcomeRows = settled.map((r) => ({ destination: r.name, amount: moneyLabel(r.amount, ccy), status: r.status === "success" ? { label: "Sent", tone: "green" as const } : { label: "Failed", tone: "red" as const } }));
+    await notify(userId, "split_partial", "Split ran with some failures", `${failed} transfer(s) failed and will be retried automatically.`,
+      mixed ? { mail: splitPartialEmail(env.appUrl, { rows: outcomeRows }) } : {});
   } else {
     // each successful transfer gets its own Figma receipt email, so the run summary stays in-app
     await notify(userId, "split_completed", "Split completed", `${formatMoney(plan.allocatedMinor, profile.currency)} split across ${results.length} rule(s).`, { email: false });
@@ -182,7 +189,8 @@ export async function applyTransferStatus(reference: string, status: "pending" |
     const upd = must(await db().from("transfers").update({ status: "failed", last_error: "Reversed by bank", updated_at: now }).eq("id", t.id).eq("status", "success").select("id"), "reverse") as unknown[];
     if (upd.length) {
       await move(`xfer:${t.id}:reversal`, "transfer_reversed", `Reversal from ${t.dest_label}`, ext, collection, Number(t.amount_minor), { transfer_id: t.id });
-      await notify(t.user_id, "transfer_failed", "A transfer was reversed", `${formatMoney(Number(t.amount_minor), ccy as "NGN")} to ${t.dest_label} was returned to your salary account.`);
+      await notify(t.user_id, "transfer_failed", "A transfer was reversed", `${formatMoney(Number(t.amount_minor), ccy as "NGN")} to ${t.dest_label} was returned to your salary account.`,
+        { mail: transferReversedEmail(env.appUrl, { destination: destName(t), amount: moneyLabel(Number(t.amount_minor), ccy), reference: t.reference }) });
       return "failed";
     }
     // reversed before we saw success → same as failed
@@ -190,21 +198,27 @@ export async function applyTransferStatus(reference: string, status: "pending" |
   const upd = must(await db().from("transfers").update({ status: "failed", last_error: error ?? "Transfer failed", updated_at: now }).eq("id", t.id).in("status", ["pending", "retrying"]).select("id"), "fail") as unknown[];
   if (upd.length) {
     await move(`xfer:${t.id}:release:${att.attempt}`, "transfer_released", `Returned from ${t.dest_label}`, transit, collection, Number(t.amount_minor), { transfer_id: t.id });
-    await notify(t.user_id, "transfer_failed", "Transfer failed", `${formatMoney(Number(t.amount_minor), ccy as "NGN")} to ${t.dest_label} failed: ${error ?? "unknown error"}. ${t.attempts < MAX_ATTEMPTS ? "We'll retry automatically." : "Retry it from Transactions."}`);
+    // email only once retries are used up; earlier failures are retried automatically and stay in-app
+    await notify(t.user_id, "transfer_failed", "Transfer failed", `${formatMoney(Number(t.amount_minor), ccy as "NGN")} to ${t.dest_label} failed: ${error ?? "unknown error"}. ${t.attempts < MAX_ATTEMPTS ? "We'll retry automatically." : "Retry it from Transactions."}`,
+      t.attempts >= MAX_ATTEMPTS ? { mail: transferFailedEmail(env.appUrl, { destination: destName(t), amount: moneyLabel(Number(t.amount_minor), ccy), reference: reference }) } : {});
   }
   return "failed";
 }
 
+/** "Rent Wallet" / "Ada Obi": the destination as the emails show it. */
+const destName = (t: Transfer) => t.dest_type === "wallet" ? t.dest_label : t.dest_label.replace(/^Transfer to /, "");
+
 /** Figma "Disbursement receipt" email for one settled transfer (email only; the in-app feed already shows the run). */
 async function sendReceipt(t: Transfer, currency: string, timeZone?: string | null) {
-  const destName = t.dest_type === "wallet" ? t.dest_label.replace(/ Wallet$/, "") : t.dest_label.replace(/^Transfer to /, "");
-  const r = { destName, destType: t.dest_type, amount: plainAmount(Number(t.amount_minor)), currency, when: receiptDate(new Date(), timeZone || "Africa/Lagos"), reference: t.reference };
-  await notify(t.user_id, "disbursement_receipt", "Disbursement receipt", `${currency} ${r.amount} to ${destName}`, { push: false, mail: disbursementReceiptEmail(env.appUrl, r) });
+  const r = { destName: destName(t).replace(/ Wallet$/, ""), destType: t.dest_type, amount: plainAmount(Number(t.amount_minor)), currency, when: receiptDate(new Date(), timeZone || "Africa/Lagos"), reference: t.reference };
+  await notify(t.user_id, "disbursement_receipt", "Disbursement receipt", `${currency} ${r.amount} to ${r.destName}`, { push: false, mail: disbursementReceiptEmail(env.appUrl, r) });
 }
 
 async function markFailed(t: Transfer, reason: string) {
   await db().from("transfers").update({ status: "failed", last_error: reason, attempts: MAX_ATTEMPTS, updated_at: new Date().toISOString() }).eq("id", t.id);
-  await notify(t.user_id, "transfer_failed", "Transfer not sent", `${t.dest_label}: ${reason}`);
+  const { data: p } = await db().from("profiles").select("currency").eq("id", t.user_id).single();
+  await notify(t.user_id, "transfer_failed", "Transfer not sent", `${t.dest_label}: ${reason}`,
+    { mail: transferNotSentEmail(env.appUrl, { destination: destName(t), amount: moneyLabel(Number(t.amount_minor), p?.currency ?? "NGN") }) });
 }
 
 /** Retry only this failed transfer, with a fresh provider reference. Concurrent retries: one wins the claim. */

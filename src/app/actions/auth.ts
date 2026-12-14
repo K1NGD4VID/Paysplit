@@ -1,16 +1,16 @@
 "use server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { audit } from "@/lib/server/audit";
 import { sendEmail } from "@/lib/providers/email";
 import { issueEmailCode, verifyEmailCode } from "@/lib/server/email-otp";
-import { emailVerifiedEmail } from "@/lib/server/email-templates";
+import { emailVerifiedEmail, eventTime, newSignInEmail, passwordChangedEmail, passwordResetEmail } from "@/lib/server/email-templates";
 import { env } from "@/lib/server/env";
 import { notify } from "@/lib/server/notify";
 import { clientIp, rateLimit } from "@/lib/server/rate-limit";
 import { createClient } from "@supabase/supabase-js";
-import { supabaseServer } from "@/lib/server/supabase";
+import { db, supabaseServer } from "@/lib/server/supabase";
 
 export type FormState = { error?: string; ok?: string; id?: string; fields?: Record<string, string> } | undefined;
 
@@ -33,7 +33,10 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
     return { error: error?.message === "Email not confirmed" ? "Confirm your email first. Check your inbox." : "Email or password is incorrect." };
   }
   await audit(data.user.id, "auth.login", "user", data.user.id);
-  await notify(data.user.id, "security_login", "New sign-in to PaySplit", `A new sign-in from IP ${await clientIp()} at ${new Date().toUTCString()}. If this wasn't you, change your password.`);
+  const ctx = await signInContext();
+  const when = eventTime(new Date(), await userTimeZone(data.user.id));
+  await notify(data.user.id, "security_login", "New sign-in to PaySplit", `A new sign-in${ctx.device ? ` from ${ctx.device}` : ""}${ctx.location ? ` near ${ctx.location}` : ""} at ${when}. If this wasn't you, change your password.`,
+    { mail: newSignInEmail(env.appUrl, { when, ...ctx }) });
   redirect(String(fd.get("next") || "/dashboard").startsWith("/") ? String(fd.get("next") || "/dashboard") : "/dashboard");
 }
 
@@ -97,8 +100,19 @@ export async function requestPasswordReset(_: FormState, fd: FormData): Promise<
   const parsed = email.safeParse(fd.get("email"));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (await limited("reset", parsed.data)) return { error: "Too many attempts. Try again later." };
-  const sb = await supabaseServer();
-  await sb.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${env.appUrl}/auth/callback?next=/reset-password` });
+  // PaySplit sends the Figma "Reset your password" email itself: Supabase only issues the one-time token.
+  // The link goes to /auth/confirm, which verifies the token hash (single use, Supabase expiry) and opens /reset-password.
+  // Unknown addresses get the same answer, so the form never reveals whether an account exists.
+  const { data, error } = await db().auth.admin.generateLink({ type: "recovery", email: parsed.data });
+  const hash = data?.properties?.hashed_token;
+  if (hash) {
+    const resetUrl = `${env.appUrl}/auth/confirm?token_hash=${encodeURIComponent(hash)}&type=recovery&next=/reset-password`;
+    const sent = await sendEmail({ to: parsed.data, ...passwordResetEmail(env.appUrl, { resetUrl }) }).catch(() => false);
+    // if our sender is down, fall back to Supabase's own email so the user can still recover
+    if (!sent) await (await supabaseServer()).auth.resetPasswordForEmail(parsed.data, { redirectTo: `${env.appUrl}/auth/callback?next=/reset-password` });
+  } else if (error && !/not.*found/i.test(error.message)) {
+    await (await supabaseServer()).auth.resetPasswordForEmail(parsed.data, { redirectTo: `${env.appUrl}/auth/callback?next=/reset-password` });
+  }
   return { ok: "If that email has an account, a reset link is on its way." };
 }
 
@@ -111,7 +125,7 @@ export async function updatePassword(_: FormState, fd: FormData): Promise<FormSt
   const { error } = await sb.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: error.message };
   await audit(u.user.id, "auth.password_changed", "user", u.user.id);
-  await notify(u.user.id, "security_login", "Your password was changed", "If you didn't do this, contact support immediately.");
+  await notifyPasswordChanged(u.user.id);
   return { ok: "Password updated." };
 }
 
@@ -132,7 +146,7 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
   const { error } = await sb.auth.updateUser({ password: parsed.data.password });
   if (error) return { error: error.message };
   await audit(u.user.id, "auth.password_changed", "user", u.user.id);
-  await notify(u.user.id, "security_login", "Your password was changed", "If you didn't do this, contact support immediately.");
+  await notifyPasswordChanged(u.user.id);
   return { ok: "Password changed." };
 }
 
@@ -142,4 +156,29 @@ export async function signOut() {
   await sb.auth.signOut();
   if (data.user) await audit(data.user.id, "auth.logout", "user", data.user.id);
   redirect("/");
+}
+
+async function userTimeZone(userId: string) {
+  const { data } = await db().from("profiles").select("timezone").eq("id", userId).maybeSingle();
+  return (data?.timezone as string | undefined) || "Africa/Lagos";
+}
+
+async function notifyPasswordChanged(userId: string) {
+  const when = eventTime(new Date(), await userTimeZone(userId));
+  await notify(userId, "security_login", "Your password was changed", `Your password was changed at ${when}. If you didn't do this, contact support immediately.`,
+    { mail: passwordChangedEmail(env.appUrl, { when }) });
+}
+
+/** "Chrome on Windows" and "Lagos, Nigeria" from the request (Vercel geo headers). Unknown parts are left out of the email. */
+async function signInContext(): Promise<{ device?: string; location?: string }> {
+  const h = await headers();
+  const ua = h.get("user-agent") ?? "";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : undefined;
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : undefined;
+  const device = browser && os ? `${browser} on ${os}` : browser ?? os;
+  const city = h.get("x-vercel-ip-city"), cc = h.get("x-vercel-ip-country");
+  let country: string | undefined;
+  try { country = cc ? new Intl.DisplayNames(["en"], { type: "region" }).of(cc) : undefined; } catch { country = cc ?? undefined; }
+  const location = [city ? decodeURIComponent(city) : undefined, country].filter(Boolean).join(", ") || undefined;
+  return { device, location };
 }
