@@ -2,7 +2,7 @@ import { Bell, ChevronRight, Share } from "lucide-react";
 import { SetupChecklistButton } from "@/components/app/SetupChecklist";
 import { AccountSetupCard } from "@/components/mobile/AccountSetup";
 import { MCashFlow, MGauge } from "@/components/mobile/Home";
-import { ArrowRight, ArrowRight2, ArrowUp, Notification, NotificationBing } from "iconsax-reactjs";
+import { ArrowRight2, ArrowUp, NotificationBing } from "iconsax-reactjs";
 import { EditPaydayButton } from "@/components/app/RuleForm";
 import { nextRunDate } from "@/lib/core/cycle";
 import { paymentsFor } from "@/lib/providers/payments";
@@ -66,17 +66,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <div className="mx-auto flex w-[358px] max-w-[calc(100%-32px)] items-center justify-between pt-3">
           <Link href="/settings" className="flex items-center gap-2">
             <span aria-hidden className="grid size-10 place-items-center rounded-full bg-[linear-gradient(135deg,#5CB9F7,#FF9538)] text-[16px] font-semibold">{(me.first_name || "U").slice(0, 1).toUpperCase()}</span>
-            <span className="flex flex-col gap-[2px] whitespace-nowrap"><b className="font-[family-name:var(--font-greet)] text-[16px] font-bold leading-normal">Hello, {me.first_name || "there"}!</b><span className="text-[12px] text-[#ffffffa3]"><span className="font-medium">{weekday}, </span>{dateLine}</span></span>
+            <span className="text-[14px] font-medium text-white/90">{me.first_name} {me.last_name}</span>
           </Link>
           <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative flex items-center rounded-[32px] bg-[#ffffff12] p-[10px]"><NotificationBing size={24} variant="Bold" color="#fff" />{unread > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-[#e5484d]" />}</Link>
         </div>
-        {notes[0] && (
-          <Link href="/notifications" className="mx-auto mt-12 flex w-[324px] max-w-[calc(100%-48px)] flex-col gap-3 overflow-hidden rounded-[9.168px] p-[9.168px]" style={{ backgroundImage: "radial-gradient(170px 190px at 24% 81%, rgba(51,167,245,.23), rgba(51,167,245,.17) 45%, rgba(51,167,245,0)), linear-gradient(90deg,#000,#000)" }}>
-            <span className="flex items-center justify-between"><span className="flex items-center gap-1 text-[14px]"><Notification size={16} color="#fff" />Notification</span><span className="flex items-center gap-1 text-[14px] text-[#33a7f5]">View<ArrowRight size={16} color="#33a7f5" /></span></span>
-            <p className="line-clamp-2 text-[14px] leading-[17px] text-white">{notes[0].body}</p>
-            <span aria-hidden className="flex gap-[1.5px]"><i className="h-[3px] w-[15px] rounded-full bg-[#33a7f5]" /><i className="h-[3px] w-1.5 rounded-full bg-[#17415d]" /><i className="h-[3px] w-1.5 rounded-full bg-[#17415d]" /></span>
-          </Link>
-        )}
+        <div className="mx-auto mt-10 w-[358px] max-w-[calc(100%-32px)]">
+          <h1 className="font-[family-name:var(--font-greet)] text-[28px] font-bold leading-tight">{greeting(me.timezone)}, {me.first_name || "there"}!</h1>
+          <p className="mt-1 text-[14px] text-[#ffffffa3]"><span className="font-medium text-white">{weekday},</span> {dateLine}</p>
+        </div>
       </section>
       <div className="relative z-10 -mt-[69px] flex flex-col items-center gap-5 px-[14px]">
         <div className="flex w-full flex-col items-center gap-[11px]">
