@@ -7,6 +7,7 @@ import { EditPaydayButton } from "@/components/app/RuleForm";
 import { nextRunDate } from "@/lib/core/cycle";
 import { paymentsFor } from "@/lib/providers/payments";
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { ActivityTable } from "@/components/app/ActivityTable";
 import { CreateWalletButton, Masked, RunNowButton, SimulateSalaryButton } from "@/components/app/Actions";
 import { CashFlowChart, PartitionRing } from "@/components/app/Charts";
@@ -64,11 +65,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <div className="-mx-4 md:hidden">
       <section className="relative h-[313px] text-white" style={{ backgroundImage: "radial-gradient(121px 394px at 67% 112%, rgba(51,167,245,.23), rgba(51,167,245,.17) 45%, rgba(51,167,245,0)), radial-gradient(144px 409px at 13% 115%, rgba(51,167,245,.31), rgba(51,167,245,0)), linear-gradient(90deg, #000 0%, #121212 100%)" }}>
         <div className="mx-auto flex w-[358px] max-w-[calc(100%-32px)] items-center justify-between pt-3">
-          <Link href="/settings" className="flex items-center gap-2">
-            <span aria-hidden className="grid size-10 place-items-center rounded-full bg-[linear-gradient(135deg,#5CB9F7,#FF9538)] text-[16px] font-semibold">{(me.first_name || "U").slice(0, 1).toUpperCase()}</span>
-            <span className="text-[14px] font-medium text-white/90">{me.first_name} {me.last_name}</span>
-          </Link>
-          <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative flex items-center rounded-[32px] bg-[#ffffff12] p-[10px]"><NotificationBing size={24} variant="Bold" color="#fff" />{unread > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-[#e5484d]" />}</Link>
+          {/* same order as the web header: logo left, bell + profile chip right */}
+          <Link href="/dashboard" aria-label="PaySplit home"><Logo light /></Link>
+          <div className="flex items-center gap-2">
+            <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className="relative grid size-10 place-items-center rounded-xl bg-[#ffffff14]"><NotificationBing size={20} variant="Bold" color="#fff" />{unread > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-[#e5484d]" />}</Link>
+            <Link href="/settings" className="flex h-10 items-center gap-2 rounded-xl bg-[#ffffff14] px-3 text-[14px] text-white">
+              <span aria-hidden className="grid size-6 place-items-center rounded-full bg-[#33a7f5] text-[11px] font-semibold">{(me.first_name || "U").slice(0, 1).toUpperCase()}</span>
+              <span className="max-w-24 truncate">{me.first_name || "Profile"}</span>
+            </Link>
+          </div>
         </div>
         <div className="mx-auto mt-10 w-[358px] max-w-[calc(100%-32px)]">
           <h1 className="font-[family-name:var(--font-greet)] text-[28px] font-bold leading-tight">{greeting(me.timezone)}, {me.first_name || "there"}!</h1>
