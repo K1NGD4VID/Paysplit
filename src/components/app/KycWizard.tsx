@@ -1,10 +1,11 @@
 "use client";
-import { Camera, Check, ChevronLeft, ChevronRight, RotateCcw, Upload, UploadCloud } from "lucide-react";
+import { ArrowLeft2, ArrowRight2, TickCircle } from "iconsax-reactjs";
+import { Camera, Check, RotateCcw, Upload, UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { saveProfileBasics, submitIdentity, submitLiveness } from "@/app/actions/app";
-import { Alert, Button, ButtonLink, cx, Field, Input, Select } from "@/components/ui";
+import { Alert, ButtonLink, cx, Field, Input, Select } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
 
 type Step = 1 | 2 | 3 | 4 | 5; // 5 = identity under manual review
@@ -20,28 +21,28 @@ export function KycWizard({ initialStep, country, phone, status, sandbox = false
   const router = useRouter();
   const done = (s: Step) => { setStep(s); router.refresh(); };
   return (
-    <div className="grid gap-4 rounded-[20px] bg-white elev-1 p-3 lg:grid-cols-[1fr_1.7fr]">
-      <aside className="flex flex-col items-center rounded-2xl bg-gradient-to-b from-brand-50 to-white px-6 py-10 text-center">
+    <div className="grid gap-4 rounded-[32px] bg-white elev-1 p-3 lg:grid-cols-[1fr_1.7fr] lg:px-4 lg:pb-5 lg:pt-4">
+      <aside className="flex flex-col items-center rounded-[20px] bg-gradient-to-b from-[#eaf6ff] to-white/0 px-6 py-10 text-center">
         <KycArt />
-        <ol className="mt-10 flex flex-col gap-6">
+        <ol className="mt-10 flex flex-col gap-6 px-6 lg:mt-[50px]">
           {steps.map((s, i) => {
             const n = (i + 1) as Step, active = n === step, complete = n < step;
             return (
               <li key={s} aria-current={active ? "step" : undefined} className="flex flex-col items-center gap-1">
-                <span className={cx("grid h-6 w-6 place-items-center rounded-full border", complete || active ? "border-brand-500 bg-brand-500 text-white" : "border-ink-400 text-ink-400")}><Check size={14} /></span>
-                <span className={cx("text-lg", active ? "text-brand-500" : complete ? "text-ink-800" : "text-ink-500")}>{s}</span>
+                <TickCircle size={27} variant="Bold" color={active ? "#33a7f5" : complete ? "#171918" : "#c2c2c2"} />
+                <span className={cx("text-[18px] font-medium sm:text-[20px]", active ? "text-[#33a7f5]" : "text-[#0000006e]")}>{s}</span>
               </li>
             );
           })}
         </ol>
-        <p className="mt-10 max-w-xs text-sm text-ink-850">{help[Math.min(step, steps.length) - 1]}</p>
+        <p className="mt-10 max-w-[379px] text-[16px] text-[#171918]">{help[Math.min(step, steps.length) - 1]}</p>
       </aside>
-      <section className="rounded-2xl bg-[#F6F7F9] p-2">
-        <div className="flex items-center justify-between px-3 py-2 text-sm">
-          <button type="button" disabled={step <= 1 || step >= 4} onClick={() => setStep((s) => (s - 1) as Step)} className="flex items-center gap-1 text-ink-700 disabled:opacity-40"><ChevronLeft size={16} />Previous</button>
-          <Link href="/dashboard" className="flex items-center gap-1 text-brand-500">Skip step<ChevronRight size={16} /></Link>
+      <section className="flex flex-col gap-4 rounded-[24px] border border-[#e4e4e4] bg-[#f9f9f9] p-2">
+        <div className="flex items-center justify-between px-3 pt-3 text-[15px] sm:px-5 sm:text-[16px]">
+          <button type="button" disabled={step <= 1 || step >= 4} onClick={() => setStep((s) => (s - 1) as Step)} className="flex items-center gap-1.5 text-[#121212] disabled:opacity-40"><ArrowLeft2 size={18} color="#121212" />Previous</button>
+          <Link href="/dashboard" className="flex items-center gap-1.5 text-[#33a7f5]">Skip step<ArrowRight2 size={18} color="#33a7f5" /></Link>
         </div>
-        <div className="min-h-[460px] rounded-xl border border-ink-100 bg-white p-6 sm:p-12">
+        <div className="min-h-[460px] rounded-[20px] border border-[#e4e4e4] bg-white p-6 sm:p-12 xl:p-[70px]">
           {step === 1 && <Basics country={country} phone={phone} onDone={(nc) => { setCountry(nc); done(2); }} />}
           {step === 2 && <Identity sandbox={sandbox} country={c} rejected={status === "rejected"} onDone={() => done(3)} />}
           {step === 3 && <Liveness sandbox={sandbox} onDone={(st) => done(st === "in_review" ? 5 : 4)} />}
@@ -209,22 +210,42 @@ function Liveness({ onDone, sandbox }: { onDone: (status?: string) => void; sand
     const r = new FileReader(); r.onload = () => setShot(String(r.result)); r.readAsDataURL(f);
   };
   const submit = () => start(async () => { const res = await submitLiveness(shot!); if (res?.error) { setErr(res.error); setShot(null); } else onDone(res?.ok); });
+  // Figma KYC selfie step 6101:32605 / 6113:34047
+  const bg = shot ?? (sandbox ? "/kyc/sandbox-selfie.jpg" : null);
+  const primary = shot
+    ? <button type="button" onClick={submit} disabled={pending} className="flex h-[60px] w-full items-center justify-center rounded-[12px] bg-[#33a7f5] px-[18px] text-[16px] font-medium text-white shadow-[0_1px_2px_#1018280d] disabled:opacity-60">{pending ? "Checking…" : "Submit selfie"}</button>
+    : <button type="button" onClick={stream ? capture : open} className="flex h-[60px] w-full items-center justify-center rounded-[12px] bg-[#33a7f5] px-[18px] text-[16px] font-medium text-white shadow-[0_1px_2px_#1018280d]">Take shot</button>;
   return (
-    <div className="flex flex-col">
-      <h2 className="text-2xl text-ink-850">Biometrics Liveness</h2>
-      <p className="mt-1 text-ink-700">Look straight at the camera, remove glasses or hats, and make sure your face is well lit.</p>
-      {err && <div className="mt-6"><Alert tone="error">{err}</Alert></div>}
-      <div className="mx-auto mt-8 grid aspect-[4/3] w-full max-w-md place-items-center overflow-hidden rounded-2xl bg-ink-850">
-        {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
-        {shot ? <img src={shot} alt="Your selfie preview" className="h-full w-full object-cover" /> : <video ref={video} muted playsInline aria-label="Camera preview" className={cx("h-full w-full -scale-x-100 object-cover", !stream && "hidden")} />}
-        {!shot && !stream && <span className="text-sm text-white/70">Camera is off</span>}
+    <div className="flex min-h-[590px] flex-col justify-between gap-10">
+      <div className="flex flex-col gap-8 lg:gap-[43px]">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[22px] font-medium text-[#171918] sm:text-[28px]">Biometric Liveness Verification</h2>
+          <p className="text-[15px] leading-[25px] text-[#475467] sm:text-[18px]">Ensure you are in good lighting. Look directly into the camera frame.</p>
+        </div>
+        {err && <Alert tone="error">{err}</Alert>}
+        <div className="flex flex-col items-center gap-3">
+          <div className="relative grid h-[250px] w-full place-items-center overflow-hidden rounded-[20px] border border-[#ffffff21] bg-white sm:h-[329px]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- faint backdrop of the selfie, as in Figma */}
+            {bg && <img src={bg} alt="" aria-hidden className="absolute inset-0 size-full scale-150 object-cover opacity-[.14] blur-[1px]" />}
+            <div className="relative size-[196px] overflow-hidden rounded-full border-[3.5px] border-[#009933] bg-[#F6F7F9] sm:size-[259px]">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
+              {shot ? <img src={shot} alt="Your selfie preview" className="size-full object-cover" /> : <video ref={video} muted playsInline aria-label="Camera preview" className={cx("size-full -scale-x-100 object-cover", !stream && "hidden")} />}
+              {/* eslint-disable-next-line @next/next/no-img-element -- sandbox sample face, as in Figma 6101:32605 */}
+              {!shot && !stream && sandbox && <img src="/kyc/sandbox-selfie.jpg" alt="Sample selfie (sandbox)" className="absolute inset-0 size-full object-cover" />}
+              {!shot && !stream && !sandbox && <span className="absolute inset-0 grid place-items-center text-[14px] text-[#727a90]"><span className="flex flex-col items-center gap-2"><Camera size={28} />Camera is off</span></span>}
+            </div>
+          </div>
+          <p className="text-center text-[14px] font-medium leading-5 text-black">{shot ? "Happy with it? Submit, or retake." : "Position your face inside the oval"}</p>
+        </div>
       </div>
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        {!shot && !stream && <Button onClick={open}><Camera size={18} />Open camera</Button>}
-        {stream && <Button onClick={capture}><Camera size={18} />Capture</Button>}
-        {!shot && <label className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-ink-100 px-5 text-ink-800"><Upload size={18} />Upload selfie<input type="file" accept="image/jpeg,image/png" capture="user" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} /></label>}
-        {!shot && sandbox && <Button type="button" variant="ghost" onClick={async () => { const b = await (await fetch("/kyc/sandbox-selfie.jpg")).blob(); upload(new File([b], "sample.jpg", { type: "image/jpeg" })); }}>Use sample photo (sandbox)</Button>}
-        {shot && <><Button variant="ghost" onClick={() => setShot(null)}><RotateCcw size={16} />Retake</Button><Button onClick={submit} disabled={pending}>{pending ? "Checking…" : "Submit selfie"}</Button></>}
+      <div className="flex flex-col items-center gap-3">
+        {primary}
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px]">
+          {shot
+            ? <button type="button" onClick={() => setShot(null)} className="flex items-center gap-1 text-[#475467] hover:text-[#171918]"><RotateCcw size={14} />Retake</button>
+            : <label className="flex cursor-pointer items-center gap-1 text-[#475467] hover:text-[#171918]"><Upload size={14} />Upload a selfie instead<input type="file" accept="image/jpeg,image/png" capture="user" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} /></label>}
+          {!shot && sandbox && <button type="button" onClick={async () => { const b = await (await fetch("/kyc/sandbox-selfie.jpg")).blob(); upload(new File([b], "sample.jpg", { type: "image/jpeg" })); }} className="text-[#33a7f5] hover:underline">Use sample photo (sandbox)</button>}
+        </div>
       </div>
     </div>
   );
