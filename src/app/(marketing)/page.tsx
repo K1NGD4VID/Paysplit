@@ -21,7 +21,7 @@ export default function Landing() {
       <footer id="contact" className="border-t border-ink-100 bg-white px-6 py-10 text-center text-sm text-ink-600">
         <p className="font-[family-name:var(--font-display)] text-lg font-semibold text-ink-850">Contact</p>
         <p className="mt-1">{contact ? <>Questions or feedback? Email <a href={`mailto:${contact}`} className="text-brand-500 underline">{contact}</a>.</> : "Questions or feedback? Reach the PaySplit team through your Talent Nation contact."}</p>
-        <nav aria-label="Footer" className="mt-4 flex justify-center gap-5"><a href="#how" className="hover:text-brand-600">About PaySplit</a><a href="/blog" className="hover:text-brand-600">Blog</a><a href="/login" className="hover:text-brand-600">Login</a></nav>
+        <nav aria-label="Footer" className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2"><a href="#how" className="hover:text-brand-600">About PaySplit</a><a href="/blog" className="hover:text-brand-600">Blog</a><a href="/login" className="hover:text-brand-600">Login</a><a href="/privacy" className="hover:text-brand-600">Privacy</a><a href="/terms" className="hover:text-brand-600">Terms</a></nav>
         <p className="mt-4">© {new Date().getFullYear()} PaySplit · Sandbox build, no real money moves.</p>
       </footer>
     </div>
