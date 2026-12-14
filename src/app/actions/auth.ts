@@ -182,3 +182,26 @@ async function signInContext(): Promise<{ device?: string; location?: string }> 
   const location = [city ? decodeURIComponent(city) : undefined, country].filter(Boolean).join(", ") || undefined;
   return { device, location };
 }
+
+/** True when the Google provider is switched on in Supabase Auth (public settings endpoint). */
+async function googleEnabled() {
+  if (!env.supabaseUrl || !env.supabaseAnon) return false;
+  try {
+    const r = await fetch(`${env.supabaseUrl}/auth/v1/settings`, { headers: { apikey: env.supabaseAnon }, cache: "no-store" });
+    return r.ok && Boolean((await r.json())?.external?.google);
+  } catch { return false; }
+}
+
+/** "Continue with Google": no password; Google has already verified the email, so no 6-digit code step. */
+export async function continueWithGoogle(_: FormState, fd: FormData): Promise<FormState> {
+  const raw = String(fd.get("next") ?? "/dashboard");
+  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/dashboard";
+  if (!(await googleEnabled())) return { error: "Google sign-in isn't switched on yet. Use your email for now." };
+  const sb = await supabaseServer();
+  const { data, error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${env.appUrl}/auth/callback?next=${encodeURIComponent(next)}&oauth=1`, queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data.url) return { error: "Couldn't reach Google. Try again." };
+  redirect(data.url);
+}

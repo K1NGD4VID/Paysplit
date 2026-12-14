@@ -2,7 +2,7 @@
 import { Check, Eye, EyeOff, X } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useRef, useState, useTransition } from "react";
-import { confirmEmailCode, requestPasswordReset, resendEmailCode, signIn, signUp, updatePassword, type FormState } from "@/app/actions/auth";
+import { confirmEmailCode, continueWithGoogle, requestPasswordReset, resendEmailCode, signIn, signUp, updatePassword, type FormState } from "@/app/actions/auth";
 import { LogoMark } from "@/components/Logo";
 import { cx } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/ui/FormStatus";
@@ -81,6 +81,24 @@ function Password({ id = "password", name = "password", label = "Password", auto
 function Actions({ children }: { children: React.ReactNode }) {
   return <div className="mt-8 border-t border-[#e4e7ec] px-6 pb-6 pt-6">{children}</div>;
 }
+/** Google's "G" mark (brand asset, official colours). */
+const GoogleG = () => (
+  <svg aria-hidden width="22" height="22" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+);
+
+/** "Continue with Google" + "or" divider. Submits the surrounding form to the Google action (no password needed). */
+function GoogleOption({ action, pending }: { action: (fd: FormData) => void; pending: boolean }) {
+  return (
+    <>
+      <button type="submit" formAction={action} formNoValidate data-google="1" disabled={pending}
+        className="flex h-[60px] w-full items-center justify-center gap-3 rounded-[12px] border border-[#d0d5dd] bg-white text-base font-medium text-[#344054] shadow-[0_1px_2px_rgba(16,24,40,.05)] hover:bg-[#f9fafb] disabled:opacity-60">
+        <GoogleG />{pending ? "Opening Google…" : "Continue with Google"}
+      </button>
+      <div className="flex items-center gap-3 text-sm text-[#667085]" aria-hidden><span className="h-px flex-1 bg-[#e4e7ec]" />or<span className="h-px flex-1 bg-[#e4e7ec]" /></div>
+    </>
+  );
+}
+
 const primary = "h-[60px] w-full rounded-[12px] text-base shadow-[0_1px_2px_rgba(16,24,40,.05)]";
 const Alt = ({ q, href, cta }: { q: string; href: string; cta: string }) => (
   <p className="mt-3 text-center text-base text-[#6c6c6c]">{q} <Link href={href} className="font-semibold text-brand-500 underline">{cta}</Link></p>
@@ -88,14 +106,16 @@ const Alt = ({ q, href, cta }: { q: string; href: string; cta: string }) => (
 
 export function LoginForm({ next, linkError }: { next?: string; linkError?: boolean }) {
   const [state, action] = useActionState(signIn, undefined);
+  const [gState, gAction, gPending] = useActionState(continueWithGoogle, undefined);
   return (
     <Modal>
       <form action={action} noValidate>
         <Head title="Welcome back!" sub="Please enter your details, to log in to your account" />
         <div className="flex flex-col gap-4 px-6">
           {linkError && <FormMessage state={{ error: "That link is invalid or expired. Request a new one." }} />}
-          <FormMessage state={state} />
+          <FormMessage state={gState ?? state} />
           <input type="hidden" name="next" value={next ?? "/dashboard"} />
+          <GoogleOption action={gAction} pending={gPending} />
           <F label="Email" id="email" type="email" required autoComplete="email" placeholder="Enter your email" />
           <Password />
           <div className="mt-1 flex items-center justify-between gap-3 text-sm font-medium">
@@ -115,6 +135,7 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: bool
 /** Two steps, as in Figma: account details, then "Create a password". Both live in one form so a single submit sends everything. */
 export function SignupForm() {
   const [state, action] = useActionState(signUp, undefined);
+  const [gState, gAction, gPending] = useActionState(continueWithGoogle, undefined);
   const f = state?.fields;
   const [step, setStep] = useState<1 | 2>(1);
   const [stepErr, setStepErr] = useState<string>();
@@ -138,13 +159,15 @@ export function SignupForm() {
   const [staleState, setStaleState] = useState<typeof state>();
   return (
     <Modal>
-      <form ref={form} action={action} noValidate onInput={() => { if (state?.error) setStaleState(state); if (stepErr) setStepErr(undefined); }} onSubmit={(e) => { if (showStep === 1) { e.preventDefault(); toPassword(); } else if (!allOk || pw !== pw2) e.preventDefault(); }}>
+      <form ref={form} action={action} noValidate onInput={() => { if (state?.error) setStaleState(state); if (stepErr) setStepErr(undefined); }} onSubmit={(e) => { if ((e.nativeEvent as SubmitEvent).submitter?.dataset.google) return; if (showStep === 1) { e.preventDefault(); toPassword(); } else if (!allOk || pw !== pw2) e.preventDefault(); }}>
         {showStep === 1
           ? <Head title="Create an account" sub="Enter your email to create account" />
           : <Head title="Create a password" sub="Use at least 8 characters with a letter and a number" />}
         <div className="flex flex-col gap-4 px-6">
-          <FormMessage state={stepErr ? { error: stepErr } : state === staleState ? undefined : state} />
+          <FormMessage state={stepErr ? { error: stepErr } : gState ?? (state === staleState ? undefined : state)} />
           <div className={cx("flex flex-col gap-4", showStep !== 1 && "hidden")}>
+            <input type="hidden" name="next" value="/dashboard" />
+            <GoogleOption action={gAction} pending={gPending} />
             <div className="grid gap-4 sm:grid-cols-2">
               <F label="First Name" id="firstName" required autoComplete="given-name" placeholder="Enter first name" defaultValue={f?.firstName} />
               <F label="Last Name" id="lastName" required autoComplete="family-name" placeholder="Enter last name" defaultValue={f?.lastName} />
